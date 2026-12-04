@@ -330,19 +330,36 @@ private class FilamentSceneHolder(private val context: Context) {
         scene.addEntities(loaded.entities)
         characterAsset = loaded
 
-        // Normalize height to ~1.70m standing at y=0 on the Presence dais
-        val box = loaded.boundingBox
-        val halfY = box.halfExtent[1].coerceAtLeast(0.01f)
-        val rawHeight = halfY * 2f
-        baseScale = 1.70f / rawHeight
-        val minY = box.center[1] - halfY
-        baseTranslateY = -minY * baseScale
-
         val animator = loaded.instance.animator
         clipNames = (0 until animator.animationCount).map { idx ->
             animator.getAnimationName(idx) ?: "clip_$idx"
         }
-        Log.i("FilamentViewport", "Loaded ${activeTier.tag} with ${clipNames.size} clips: $clipNames")
+
+        // Evaluate base idle bone matrices first
+        if (animator.animationCount > 0) {
+            val idleIdx = AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.IDLE, clipNames)
+            if (idleIdx >= 0) {
+                animator.applyAnimation(idleIdx, 0f)
+                animator.updateBoneMatrices()
+            }
+        }
+
+        // Normalize height to ~1.70m standing at y=0 on the Presence dais.
+        // Note: Mixamo/Xbot glTFs have Armature scale=0.01 so static boundingBox can report ~0.018m
+        // while animated bone matrices evaluate to ~1.80m; guard against 100x over-scaling.
+        val box = loaded.boundingBox
+        val halfY = box.halfExtent[1].coerceAtLeast(0.005f)
+        val rawHeight = halfY * 2f
+        if (animator.animationCount > 0 && rawHeight < 0.1f) {
+            baseScale = 0.95f
+            baseTranslateY = 0.0f
+        } else {
+            baseScale = (1.70f / rawHeight).coerceIn(0.005f, 3.0f)
+            val minY = box.center[1] - halfY
+            baseTranslateY = -minY * baseScale
+        }
+
+        Log.i("FilamentViewport", "Loaded ${activeTier.tag} (rawH=$rawHeight, scale=$baseScale) with ${clipNames.size} clips: $clipNames")
     }
 
     private fun readBundledHumanoidOrPlaceholder(): ByteBuffer {

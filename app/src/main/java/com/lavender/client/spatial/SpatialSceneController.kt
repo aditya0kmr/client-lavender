@@ -14,18 +14,18 @@ enum class HabitatZone(
 ) {
     PRESENCE(
         label = "Presence",
-        eye = floatArrayOf(0.45f, 1.35f, 1.85f),
-        target = floatArrayOf(0.0f, 1.15f, 0.0f),
+        eye = floatArrayOf(0.35f, 1.15f, 2.95f),
+        target = floatArrayOf(0.0f, 0.98f, 0.2f),
     ),
     WORK(
         label = "Work",
-        eye = floatArrayOf(-1.15f, 1.45f, 2.15f),
-        target = floatArrayOf(-0.35f, 0.95f, -0.2f),
+        eye = floatArrayOf(-1.35f, 1.35f, 2.85f),
+        target = floatArrayOf(-0.45f, 0.85f, 0.0f),
     ),
     INFORMATION(
         label = "Info",
-        eye = floatArrayOf(1.25f, 1.60f, 2.50f),
-        target = floatArrayOf(0.0f, 0.90f, 0.0f),
+        eye = floatArrayOf(1.45f, 1.45f, 3.10f),
+        target = floatArrayOf(0.35f, 0.90f, 0.0f),
     ),
 }
 
