@@ -1,8 +1,10 @@
 package com.lavender.client
 
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -20,6 +22,7 @@ import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
 import com.lavender.client.ui.LavenderShellScreen
 import com.lavender.client.ui.LavenderTheme
+import com.lavender.client.voice.VoiceLoopController
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,6 +42,19 @@ class MainActivity : ComponentActivity() {
     private var bearerToken by mutableStateOf("")
     private var activeHabitatTitle by mutableStateOf("Central Intelligence Residence")
     private var specialistPanel by mutableStateOf<SpecialistPanelData?>(null)
+    private var voiceCaption by mutableStateOf<String?>(null)
+    private var isTtsEnabled by mutableStateOf(false)
+    private lateinit var voiceController: VoiceLoopController
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            voiceController.startPushToTalk { }
+        } else {
+            voiceCaption = "Mic permission denied: using text command dock"
+        }
+    }
 
     private val conversation = mutableStateListOf(
         ConversationLine(
@@ -52,6 +68,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        voiceController = VoiceLoopController(
+            context = this,
+            onListeningChanged = { listening ->
+                runOnUiThread {
+                    if (listening) {
+                        anhmsState = ANHMSCharacterState.ATTENTIVE
+                        voiceCaption = "Listening..."
+                    }
+                }
+            },
+            onSpeakingChanged = { speaking ->
+                runOnUiThread {
+                    anhmsState = if (speaking) ANHMSCharacterState.SPEAKING else ANHMSCharacterState.fromRuntime(runtimeState)
+                }
+            },
+            onTranscript = { text ->
+                runOnUiThread {
+                    voiceCaption = "Heard: $text"
+                    dispatchCommand(text)
+                }
+            },
+            onStatusMessage = { msg ->
+                runOnUiThread { voiceCaption = msg }
+            },
+        )
         setContent {
             LavenderTheme {
                 LavenderShellScreen(
@@ -83,6 +124,17 @@ class MainActivity : ComponentActivity() {
                     activeHabitatTitle = activeHabitatTitle,
                     specialistPanel = specialistPanel,
                     onSelectHabitatAgent = { aid -> switchHabitat(aid) },
+                    voiceCaption = voiceCaption,
+                    isTtsEnabled = isTtsEnabled,
+                    onToggleTts = {
+                        isTtsEnabled = !isTtsEnabled
+                        if (!isTtsEnabled) voiceController.stopSpeaking()
+                    },
+                    onStartPushToTalk = {
+                        voiceController.startPushToTalk {
+                            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
                     spatialViewportSlot = {
                         FilamentViewport(
                             runtimeState = runtimeState,
@@ -146,6 +198,10 @@ class MainActivity : ComponentActivity() {
                         runtimeState = evt.state
                         anhmsState = evt.anhmsState
                         lastVerifiedAt = stampNow()
+                        if (evt.state == MeshRuntimeState.COMPLETED) {
+                            voiceCaption = evt.summary
+                            voiceController.speakIfEnabled(evt.summary, isTtsEnabled)
+                        }
                     }
                 }.onFailure { err ->
                     connectionError = err.message
@@ -198,6 +254,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::voiceController.isInitialized) voiceController.destroy()
         meshClient.disconnect()
         ioExecutor.shutdownNow()
     }

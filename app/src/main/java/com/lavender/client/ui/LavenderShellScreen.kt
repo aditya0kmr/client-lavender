@@ -74,6 +74,10 @@ fun LavenderShellScreen(
     activeHabitatTitle: String = "Central Intelligence Residence",
     specialistPanel: SpecialistPanelData? = null,
     onSelectHabitatAgent: (String) -> Unit = {},
+    voiceCaption: String? = null,
+    isTtsEnabled: Boolean = false,
+    onToggleTts: () -> Unit = {},
+    onStartPushToTalk: () -> Unit = {},
     spatialViewportSlot: @Composable () -> Unit = {
         Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
     },
@@ -120,17 +124,35 @@ fun LavenderShellScreen(
         bottomBar = {
             Column(modifier = Modifier.background(LavenderPalette.Surface)) {
                 if (activeTab == LavenderTab.AADYA) {
+                    if (!voiceCaption.isNullOrBlank()) {
+                        Text(
+                            text = voiceCaption,
+                            color = LavenderPalette.AadyaChampagne,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        OutlinedButton(onClick = onStartPushToTalk) {
+                            Text("PTT", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        }
+                        OutlinedButton(onClick = onToggleTts) {
+                            Text(
+                                if (isTtsEnabled) "TTS:ON" else "TTS:OFF",
+                                color = if (isTtsEnabled) LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                        }
                         OutlinedTextField(
                             value = commandText,
                             onValueChange = { commandText = it },
-                            placeholder = { Text("Command AADYA (idempotent MESH)…", fontSize = 13.sp) },
+                            placeholder = { Text("Command AADYA…", fontSize = 13.sp) },
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                         )

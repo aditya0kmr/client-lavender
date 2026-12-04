@@ -101,7 +101,8 @@ object MeshJsonParser {
         val rt = MeshRuntimeState.fromWire(obj.optString("state", "UNKNOWN"))
         val anhms = ANHMSCharacterState.fromWire(obj.optString("anhms_state", ""), rt)
         val payload = obj.optJSONObject("payload") ?: JSONObject()
-        val summary = payload.optString("action", "")
+        val summary = payload.optString("reply", "")
+            .ifBlank { payload.optString("action", "") }
             .ifBlank { payload.optString("status", "") }
             .ifBlank { rt.name }
         return MeshEvent(
