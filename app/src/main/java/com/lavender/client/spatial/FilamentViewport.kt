@@ -1,6 +1,7 @@
 package com.lavender.client.spatial
 
 import android.content.Context
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceView
@@ -40,6 +41,7 @@ import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
+import com.google.android.filament.IndirectLight
 import com.google.android.filament.LightManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
@@ -75,7 +77,7 @@ fun FilamentViewport(
     var showHud by remember { mutableStateOf(true) }
     var fps by remember { mutableFloatStateOf(0f) }
     var frameMs by remember { mutableFloatStateOf(0f) }
-    var activeTier by remember { mutableStateOf(AssetTier.PROTOTYPE_PLACEHOLDER) }
+    var activeTier by remember { mutableStateOf(AssetTier.RIGGED_PROTOTYPE_HUMANOID) }
 
     val directive = remember(runtimeState, anhmsState, manualZone) {
         SpatialSceneController.deriveDirective(runtimeState, anhmsState, manualZone)
@@ -96,7 +98,6 @@ fun FilamentViewport(
 
     activeTier = holder.activeTier
 
-    // Pause/resume Choreographer cleanly on lifecycle transitions
     DisposableEffect(lifecycleOwner, holder) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -112,7 +113,6 @@ fun FilamentViewport(
         }
     }
 
-    // Update directive whenever MESH state or manual zone changes
     holder.currentDirective = directive
     holder.onMetrics = { newFps, newFrameMs ->
         fps = newFps
@@ -124,7 +124,7 @@ fun FilamentViewport(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height(250.dp)
                 .background(LavenderPalette.Stage, RoundedCornerShape(14.dp))
         ) {
             AndroidView(
@@ -136,7 +136,6 @@ fun FilamentViewport(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Top-left toggleable HUD chip (FPS + ms + asset tier)
             if (showHud) {
                 ComposeSurface(
                     color = LavenderPalette.Surface.copy(alpha = 0.85f),
@@ -199,14 +198,16 @@ fun FilamentViewport(
 }
 
 private class FilamentSceneHolder(private val context: Context) {
-    // Default to OPENGL ES 3.0+ for Adreno 512 stability
+    // OpenGL ES 3.0+ for Redmi Note 7S (Adreno 512) driver stability
     private val engine: Engine = Engine.create(Engine.Backend.OPENGL)
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()
     private val cameraEntity: Int = EntityManager.get().create()
     private val camera: Camera = engine.createCamera(cameraEntity)
-    private val lightEntity: Int = EntityManager.get().create()
+    private val keyLightEntity: Int = EntityManager.get().create()
+    private val rimLightEntity: Int = EntityManager.get().create()
+    private val indirectLight: IndirectLight
     private val materialProvider: MaterialProvider = UbershaderProvider(engine)
     private val assetLoader: AssetLoader = AssetLoader(engine, materialProvider, EntityManager.get())
     private val resourceLoader: ResourceLoader = ResourceLoader(engine)
@@ -214,14 +215,17 @@ private class FilamentSceneHolder(private val context: Context) {
     private val watchdog = FrameWatchdog()
 
     private var swapChain: SwapChain? = null
-    private var asset: FilamentAsset? = null
-    private var avatarEntity: Int = 0
+    private var characterAsset: FilamentAsset? = null
+    private var stageAsset: FilamentAsset? = null
+    private var clipNames: List<String> = emptyList()
+    private var baseScale: Float = 1.0f
+    private var baseTranslateY: Float = 0.0f
     private var running = false
     private var destroyed = false
     private var lastRenderNs = 0L
-    private var phase = 0f
+    private var animElapsedSec = 0f
 
-    var activeTier: AssetTier = AssetTier.PROTOTYPE_PLACEHOLDER
+    var activeTier: AssetTier = AssetTier.RIGGED_PROTOTYPE_HUMANOID
         private set
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
@@ -235,48 +239,116 @@ private class FilamentSceneHolder(private val context: Context) {
             clear = true
             clearColor = floatArrayOf(0.035f, 0.043f, 0.063f, 1.0f) // #090B10
         }
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(1.0f, 0.97f, 0.90f)
-            .intensity(75_000f)
-            .direction(0.25f, -0.85f, -0.45f)
-            .castShadows(false)
-            .build(engine, lightEntity)
-        scene.addEntity(lightEntity)
 
-        loadAssetWithBudgetGuard()
+        // 3-Point Architectural Lighting Rig (Key + Rim + Subtle Fill IBL)
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(1.0f, 0.96f, 0.88f)
+            .intensity(80_000f)
+            .direction(0.35f, -0.75f, -0.55f)
+            .castShadows(false)
+            .build(engine, keyLightEntity)
+        scene.addEntity(keyLightEntity)
+
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(0.45f, 0.80f, 1.0f)
+            .intensity(45_000f)
+            .direction(-0.45f, -0.30f, 0.85f)
+            .castShadows(false)
+            .build(engine, rimLightEntity)
+        scene.addEntity(rimLightEntity)
+
+        val irradianceBands = floatArrayOf(
+            0.22f, 0.24f, 0.30f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f,
+        )
+        indirectLight = IndirectLight.Builder()
+            .irradiance(3, irradianceBands)
+            .intensity(18_000f)
+            .build(engine)
+        scene.indirectLight = indirectLight
+
+        loadStageBackdrop()
+        loadCharacterAsset()
         setupUiHelper()
     }
 
-    private fun loadAssetWithBudgetGuard() {
+    private fun loadStageBackdrop() {
+        runCatching {
+            val bytes = context.assets.open("models/aadya_residence_prototype.glb").use { it.readBytes() }
+            val loaded = assetLoader.createAsset(ByteBuffer.wrap(bytes)) ?: return
+            resourceLoader.loadResources(loaded)
+            loaded.releaseSourceData()
+            // Keep stage floor/console/monolith without overlapping the prototype box avatar
+            loaded.entities.forEach { ent ->
+                val name = loaded.getName(ent) ?: ""
+                if (name != "AADYA_Avatar" && name != "AADYA_Core_Halo") {
+                    scene.addEntity(ent)
+                }
+            }
+            stageAsset = loaded
+        }
+    }
+
+    private fun loadCharacterAsset() {
         val extDir = context.getExternalFilesDir("models")
-        val extGlb = extDir?.listFiles()?.firstOrNull { it.extension.equals("glb", ignoreCase = true) }
+        val preferredExt = extDir?.let { File(it, "aadya_mobile_test.glb") }
+        val extGlb = if (preferredExt != null && preferredExt.exists()) {
+            preferredExt
+        } else {
+            extDir?.listFiles()?.firstOrNull { it.extension.equals("glb", ignoreCase = true) }
+        }
+
         val buffer: ByteBuffer = if (extGlb != null) {
             val check = AssetBudgetGuard.validateExternalGlb(extGlb)
             if (check.allowed) {
                 activeTier = AssetTier.EXTERNAL_VERIFIED
                 ByteBuffer.wrap(extGlb.readBytes())
             } else {
-                activeTier = AssetTier.PROTOTYPE_PLACEHOLDER
-                readBundledPrototype()
+                Log.w("FilamentViewport", "External GLB rejected (${check.reason}); using bundled rigged humanoid")
+                readBundledHumanoidOrPlaceholder()
             }
         } else {
-            activeTier = AssetTier.PROTOTYPE_PLACEHOLDER
-            readBundledPrototype()
+            readBundledHumanoidOrPlaceholder()
         }
 
-        val loaded = assetLoader.createAsset(buffer)
-        if (loaded != null) {
-            resourceLoader.loadResources(loaded)
-            loaded.releaseSourceData()
-            scene.addEntities(loaded.entities)
-            avatarEntity = loaded.getFirstEntityByName("AADYA_Avatar")
-            asset = loaded
+        val loaded = assetLoader.createAsset(buffer) ?: return
+        resourceLoader.loadResources(loaded)
+        loaded.releaseSourceData()
+        scene.addEntities(loaded.entities)
+        characterAsset = loaded
+
+        // Normalize height to ~1.70m standing at y=0 on the Presence dais
+        val box = loaded.boundingBox
+        val halfY = box.halfExtent[1].coerceAtLeast(0.01f)
+        val rawHeight = halfY * 2f
+        baseScale = 1.70f / rawHeight
+        val minY = box.center[1] - halfY
+        baseTranslateY = -minY * baseScale
+
+        val animator = loaded.instance.animator
+        clipNames = (0 until animator.animationCount).map { idx ->
+            animator.getAnimationName(idx) ?: "clip_$idx"
         }
+        Log.i("FilamentViewport", "Loaded ${activeTier.tag} with ${clipNames.size} clips: $clipNames")
     }
 
-    private fun readBundledPrototype(): ByteBuffer {
-        val bytes = context.assets.open("models/aadya_residence_prototype.glb").use { it.readBytes() }
-        return ByteBuffer.wrap(bytes)
+    private fun readBundledHumanoidOrPlaceholder(): ByteBuffer {
+        return runCatching {
+            val bytes = context.assets.open("models/aadya_humanoid.glb").use { it.readBytes() }
+            activeTier = AssetTier.RIGGED_PROTOTYPE_HUMANOID
+            ByteBuffer.wrap(bytes)
+        }.getOrElse {
+            val bytes = context.assets.open("models/aadya_residence_prototype.glb").use { it.readBytes() }
+            activeTier = AssetTier.PROTOTYPE_PLACEHOLDER
+            ByteBuffer.wrap(bytes)
+        }
     }
 
     private fun setupUiHelper() {
@@ -343,27 +415,51 @@ private class FilamentSceneHolder(private val context: Context) {
             d.zone.target[0].toDouble(), d.zone.target[1].toDouble(), d.zone.target[2].toDouble(),
             0.0, 1.0, 0.0,
         )
-        val li = engine.lightManager.getInstance(lightEntity)
+        val li = engine.lightManager.getInstance(keyLightEntity)
         if (li != 0) {
             engine.lightManager.setIntensity(li, d.lightIntensity)
             engine.lightManager.setColor(li, d.accentRgb[0], d.accentRgb[1], d.accentRgb[2])
         }
-        if (!d.isPaused && avatarEntity != 0 && d.motionAmplitude > 0f) {
-            phase += dtSec * 2.2f
-            val tm = engine.transformManager
-            val ti = tm.getInstance(avatarEntity)
-            if (ti != 0) {
-                val bobY = 0.885f + sin(phase) * d.motionAmplitude
+
+        val charAsset = characterAsset ?: return
+        val tm = engine.transformManager
+        val rootTi = tm.getInstance(charAsset.root)
+        val animator = charAsset.instance.animator
+
+        if (!d.isPaused) {
+            animElapsedSec += dtSec * d.animationSpeed
+        }
+
+        if (animator.animationCount > 0) {
+            val clipIdx = AnimationClipResolver.resolveClipIndex(d.anhmsState, clipNames)
+            if (clipIdx >= 0) {
+                val dur = animator.getAnimationDuration(clipIdx).coerceAtLeast(0.1f)
+                animator.applyAnimation(clipIdx, animElapsedSec % dur)
+                animator.updateBoneMatrices()
+            }
+            if (rootTi != 0) {
                 tm.setTransform(
-                    ti,
+                    rootTi,
                     floatArrayOf(
-                        1f, 0f, 0f, 0f,
-                        0f, 1f, 0f, 0f,
-                        0f, 0f, 1f, 0f,
-                        0f, bobY, 0.2f, 1f,
+                        baseScale, 0f, 0f, 0f,
+                        0f, baseScale, 0f, 0f,
+                        0f, 0f, baseScale, 0f,
+                        0f, baseTranslateY + 0.16f, 0.2f, 1f,
                     ),
                 )
             }
+        } else if (rootTi != 0) {
+            // Static mesh fallback: subtle procedural breathing without crashing
+            val bobY = if (d.isPaused) 0f else sin(animElapsedSec * 2.2f) * d.motionAmplitude
+            tm.setTransform(
+                rootTi,
+                floatArrayOf(
+                    baseScale, 0f, 0f, 0f,
+                    0f, baseScale, 0f, 0f,
+                    0f, 0f, baseScale, 0f,
+                    0f, baseTranslateY + 0.16f + bobY, 0.2f, 1f,
+                ),
+            )
         }
     }
 
@@ -385,10 +481,15 @@ private class FilamentSceneHolder(private val context: Context) {
         destroyed = true
         pause()
         uiHelper.detach()
-        asset?.let {
+        characterAsset?.let {
             scene.removeEntities(it.entities)
             assetLoader.destroyAsset(it)
-            asset = null
+            characterAsset = null
+        }
+        stageAsset?.let {
+            scene.removeEntities(it.entities)
+            assetLoader.destroyAsset(it)
+            stageAsset = null
         }
         swapChain?.let {
             engine.destroySwapChain(it)
@@ -398,12 +499,14 @@ private class FilamentSceneHolder(private val context: Context) {
         assetLoader.destroy()
         materialProvider.destroyMaterials()
         materialProvider.destroy()
+        engine.destroyIndirectLight(indirectLight)
         engine.destroyRenderer(renderer)
         engine.destroyView(view)
         engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity)
         engine.destroyEntity(cameraEntity)
-        engine.destroyEntity(lightEntity)
+        engine.destroyEntity(keyLightEntity)
+        engine.destroyEntity(rimLightEntity)
         engine.destroy()
     }
 }

@@ -2,6 +2,7 @@ package com.lavender.client
 
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.spatial.AnimationClipResolver
 import com.lavender.client.spatial.AssetBudgetGuard
 import com.lavender.client.spatial.FrameWatchdog
 import com.lavender.client.spatial.HabitatZone
@@ -37,28 +38,33 @@ class SpatialSceneControllerTest {
     }
 
     @Test
+    fun resolvesClipsAcrossAll11AnhmStatesAndStaticFallback() {
+        val xbotClips = listOf("agree", "headShake", "idle", "run", "sad_pose", "sneak_pose", "walk")
+        assertEquals(2, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.IDLE, xbotClips))
+        assertEquals(0, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.SPEAKING, xbotClips))
+        assertEquals(5, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.THINKING, xbotClips))
+        assertEquals(6, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.WORKING, xbotClips))
+        assertEquals(3, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.CELEBRATING, xbotClips))
+        assertEquals(4, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.RECOVERING, xbotClips))
+        ANHMSCharacterState.entries.forEach { state ->
+            assertTrue(AnimationClipResolver.resolveClipIndex(state, xbotClips) >= 0)
+        }
+        // Static mesh (0 animations) returns -1 cleanly
+        assertEquals(-1, AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.IDLE, emptyList()))
+    }
+
+    @Test
     fun frameWatchdogTriggersOnlyAfter5SecondsAbove50ms() {
         val wd = FrameWatchdog(maxFrameMs = 50.0f, sustainedWindowMs = 5_000L)
         assertFalse(wd.recordFrame(55f, 1_000L))
         assertFalse(wd.recordFrame(60f, 4_500L))
-        // Good frame resets streak
         assertFalse(wd.recordFrame(16f, 4_800L))
         assertFalse(wd.recordFrame(55f, 5_000L))
         assertFalse(wd.recordFrame(55f, 9_900L))
-        // Sustained >= 5000ms triggers fallback
         assertTrue(wd.recordFrame(55f, 10_000L))
     }
 
-    @Test
-    fun assetBudgetGuardAcceptsPrototypeAndRejectsOverBudgetGlb() {
-        val proto = File("src/main/assets/models/aadya_residence_prototype.glb")
-        assertTrue("Prototype GLB should exist", proto.exists())
-        val okRes = AssetBudgetGuard.validateExternalGlb(proto)
-        assertTrue(okRes.allowed)
-        assertEquals(72, okRes.triangleCount)
-
-        // Build synthetic GLB header claiming 60,000 triangles (> 50k budget)
-        val json = """{"asset":{"version":"2.0"},"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"count":180000}]}"""
+    private fun buildSyntheticGlb(json: String): ByteArray {
         val jsonBytes = json.toByteArray(Charsets.UTF_8)
         val pad = (4 - (jsonBytes.size % 4)) % 4
         val paddedJson = jsonBytes + ByteArray(pad) { ' '.code.toByte() }
@@ -70,15 +76,44 @@ class SpatialSceneControllerTest {
         buf.putInt(paddedJson.size)
         buf.putInt(0x4E4F534A)
         buf.put(paddedJson)
+        return buf.array()
+    }
 
-        val tmp = File.createTempFile("overbudget", ".glb")
+    @Test
+    fun assetBudgetGuardAcceptsRiggedHumanoidAndRejectsWebpAndOverBudget() {
+        val humanoid = File("src/main/assets/models/aadya_humanoid.glb")
+        assertTrue("Rigged humanoid GLB should exist", humanoid.exists())
+        val okHum = AssetBudgetGuard.validateExternalGlb(humanoid)
+        assertTrue(okHum.allowed)
+        assertFalse(okHum.hasWebpTextures)
+        assertTrue(okHum.triangleCount in 1..50_000)
+
+        // Reject WebP textures
+        val webpBytes = buildSyntheticGlb(
+            """{"asset":{"version":"2.0"},"images":[{"mimeType":"image/webp"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"count":300}]}"""
+        )
+        val tmpWebp = File.createTempFile("webp", ".glb")
         try {
-            tmp.writeBytes(buf.array())
-            val rej = AssetBudgetGuard.validateExternalGlb(tmp)
-            assertFalse(rej.allowed)
-            assertEquals(60_000, rej.triangleCount)
+            tmpWebp.writeBytes(webpBytes)
+            val rejWebp = AssetBudgetGuard.validateExternalGlb(tmpWebp)
+            assertFalse(rejWebp.allowed)
+            assertTrue(rejWebp.hasWebpTextures)
         } finally {
-            tmp.delete()
+            tmpWebp.delete()
+        }
+
+        // Reject >50k triangles
+        val overBytes = buildSyntheticGlb(
+            """{"asset":{"version":"2.0"},"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"count":180000}]}"""
+        )
+        val tmpOver = File.createTempFile("overbudget", ".glb")
+        try {
+            tmpOver.writeBytes(overBytes)
+            val rejOver = AssetBudgetGuard.validateExternalGlb(tmpOver)
+            assertFalse(rejOver.allowed)
+            assertEquals(60_000, rejOver.triangleCount)
+        } finally {
+            tmpOver.delete()
         }
     }
 }
