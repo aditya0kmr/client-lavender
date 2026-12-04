@@ -44,13 +44,15 @@ class MainActivity : ComponentActivity() {
     private var specialistPanel by mutableStateOf<SpecialistPanelData?>(null)
     private var voiceCaption by mutableStateOf<String?>(null)
     private var isTtsEnabled by mutableStateOf(false)
+    private var isMicActive by mutableStateOf(false)
+    private var usePocoOfflinePtt by mutableStateOf(true)
     private lateinit var voiceController: VoiceLoopController
 
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            voiceController.startPushToTalk { }
+            triggerPtt()
         } else {
             voiceCaption = "Mic permission denied: using text command dock"
         }
@@ -72,15 +74,18 @@ class MainActivity : ComponentActivity() {
             context = this,
             onListeningChanged = { listening ->
                 runOnUiThread {
+                    isMicActive = listening
                     if (listening) {
                         anhmsState = ANHMSCharacterState.ATTENTIVE
                         voiceCaption = "Listening..."
+                    } else if (anhmsState == ANHMSCharacterState.ATTENTIVE) {
+                        anhmsState = ANHMSCharacterState.IDLE
                     }
                 }
             },
             onSpeakingChanged = { speaking ->
                 runOnUiThread {
-                    anhmsState = if (speaking) ANHMSCharacterState.SPEAKING else ANHMSCharacterState.fromRuntime(runtimeState)
+                    anhmsState = if (speaking) ANHMSCharacterState.SPEAKING else ANHMSCharacterState.IDLE
                 }
             },
             onTranscript = { text ->
@@ -92,7 +97,11 @@ class MainActivity : ComponentActivity() {
             onStatusMessage = { msg ->
                 runOnUiThread { voiceCaption = msg }
             },
+            onOfflinePcmCaptured = { pcmBytes ->
+                dispatchOfflineVoicePtt(pcmBytes)
+            },
         )
+        usePocoOfflinePtt = !voiceController.isRomSttAvailable() || pocoHost.isNotBlank()
         setContent {
             LavenderTheme {
                 LavenderShellScreen(
@@ -126,14 +135,22 @@ class MainActivity : ComponentActivity() {
                     onSelectHabitatAgent = { aid -> switchHabitat(aid) },
                     voiceCaption = voiceCaption,
                     isTtsEnabled = isTtsEnabled,
+                    isMicActive = isMicActive,
+                    usePocoOfflinePtt = usePocoOfflinePtt,
                     onToggleTts = {
                         isTtsEnabled = !isTtsEnabled
-                        if (!isTtsEnabled) voiceController.stopSpeaking()
+                        if (!isTtsEnabled) voiceController.bargeInStopAll()
+                    },
+                    onTogglePttMode = {
+                        usePocoOfflinePtt = !usePocoOfflinePtt
                     },
                     onStartPushToTalk = {
-                        voiceController.startPushToTalk {
-                            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
+                        triggerPtt()
+                    },
+                    onBargeInStop = {
+                        voiceController.bargeInStopAll()
+                        anhmsState = ANHMSCharacterState.IDLE
+                        voiceCaption = "Stopped"
                     },
                     spatialViewportSlot = {
                         FilamentViewport(
@@ -250,6 +267,54 @@ class MainActivity : ComponentActivity() {
                     .onFailure { specialistPanel = SpecialistPanelData(manifest.agentId, manifest.habitatTitle, "UNKNOWN", emptyList()) }
             }
         }
+    }
+
+    private fun triggerPtt() {
+        val launchPerm = { audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+        if (usePocoOfflinePtt && pocoHost.isNotBlank() && bearerToken.isNotBlank()) {
+            voiceController.startOrStopOfflinePcmPtt(launchPerm)
+        } else {
+            voiceController.startRomPushToTalk(launchPerm)
+        }
+    }
+
+    private fun dispatchOfflineVoicePtt(pcmBytes: ByteArray) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) {
+            runOnUiThread { voiceCaption = "Pair with POCO first to use offline PTT" }
+            return
+        }
+        ioExecutor.execute {
+            val res = meshClient.sendVoicePtt(pocoHost, bearerToken, pcmBytes)
+            runOnUiThread {
+                res.onSuccess { ptt ->
+                    val evt = ptt.event
+                    if (MeshJsonParser.isMonotonicAdvance(lastSeq, evt.seq)) {
+                        lastSeq = evt.seq
+                        runtimeState = evt.state
+                        lastVerifiedAt = stampNow()
+                    }
+                    voiceCaption = if (ptt.sttStatus == "UNAVAILABLE") {
+                        "POCO STT unavailable: use text dock"
+                    } else {
+                        "${ptt.transcript} -> ${ptt.replyText}"
+                    }
+                    val wavBytes = ptt.audioWavB64?.let {
+                        runCatching { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }.getOrNull()
+                    }
+                    voiceController.playWavBytesOrFallbackTts(wavBytes, ptt.replyText, isTtsEnabled)
+                }.onFailure { err ->
+                    connectionError = err.message
+                    if (err.message?.contains("401") == true || err.message?.contains("403") == true) {
+                        voiceController.bargeInStopAll()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (::voiceController.isInitialized) voiceController.bargeInStopAll()
     }
 
     override fun onDestroy() {

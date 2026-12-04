@@ -76,8 +76,12 @@ fun LavenderShellScreen(
     onSelectHabitatAgent: (String) -> Unit = {},
     voiceCaption: String? = null,
     isTtsEnabled: Boolean = false,
+    isMicActive: Boolean = false,
+    usePocoOfflinePtt: Boolean = true,
     onToggleTts: () -> Unit = {},
+    onTogglePttMode: () -> Unit = {},
     onStartPushToTalk: () -> Unit = {},
+    onBargeInStop: () -> Unit = {},
     spatialViewportSlot: @Composable () -> Unit = {
         Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
     },
@@ -140,7 +144,21 @@ fun LavenderShellScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         OutlinedButton(onClick = onStartPushToTalk) {
-                            Text("PTT", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                            Text(
+                                if (isMicActive) "REC" else "PTT",
+                                color = if (isMicActive) LavenderPalette.SentinelCrimson else LavenderPalette.AadyaChampagne,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        OutlinedButton(onClick = onBargeInStop) {
+                            Text("Stop", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                        }
+                        OutlinedButton(onClick = onTogglePttMode) {
+                            Text(
+                                if (usePocoOfflinePtt) "POCO" else "ROM",
+                                color = LavenderPalette.TextSecondary,
+                                fontSize = 11.sp,
+                            )
                         }
                         OutlinedButton(onClick = onToggleTts) {
                             Text(

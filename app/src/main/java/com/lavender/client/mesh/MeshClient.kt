@@ -13,6 +13,14 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+data class VoicePttResult(
+    val event: MeshEvent,
+    val transcript: String,
+    val replyText: String,
+    val audioWavB64: String?,
+    val sttStatus: String,
+)
+
 class MeshClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
@@ -167,6 +175,36 @@ class MeshClient(
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
             val root = JSONObject(resp.body?.string().orEmpty())
             MeshJsonParser.parseMeshEvent(root.getJSONObject("event").toString())
+        }
+    }
+
+    fun sendVoicePtt(
+        hostInput: String,
+        bearerToken: String,
+        pcmBytes: ByteArray,
+        commandId: String = UUID.randomUUID().toString(),
+    ): Result<VoicePttResult> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/voice/ptt")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .addHeader("X-Command-Id", commandId)
+            .post(pcmBytes.toRequestBody("application/octet-stream".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val root = JSONObject(resp.body?.string().orEmpty())
+            val evtObj = root.getJSONObject("event")
+            val payload = evtObj.optJSONObject("payload") ?: JSONObject()
+            val wavB64 = if (payload.isNull("audio_wav_b64")) null else payload.optString("audio_wav_b64", "").ifBlank { null }
+            VoicePttResult(
+                event = MeshJsonParser.parseMeshEvent(evtObj.toString()),
+                transcript = payload.optString("transcript", ""),
+                replyText = payload.optString("reply_text", ""),
+                audioWavB64 = wavB64,
+                sttStatus = payload.optString("stt_status", "UNAVAILABLE"),
+            )
         }
     }
 }

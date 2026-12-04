@@ -1,9 +1,15 @@
 package com.lavender.client.voice
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -11,8 +17,69 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.lavender.client.mesh.ANHMSCharacterState
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+
+object VoiceAudioSpec {
+    const val SAMPLE_RATE_HZ = 16_000
+    const val MAX_SECONDS = 15
+    const val MAX_PCM_BYTES = SAMPLE_RATE_HZ * 2 * MAX_SECONDS // 480,000 bytes
+}
+
+class BoundedPcmBuffer(private val maxBytes: Int = VoiceAudioSpec.MAX_PCM_BYTES) {
+    private val out = ByteArrayOutputStream()
+
+    fun append(chunk: ByteArray, length: Int = chunk.size): Boolean {
+        val remaining = maxBytes - out.size()
+        if (remaining <= 0) return false
+        val toWrite = minOf(length, remaining)
+        if (toWrite > 0) out.write(chunk, 0, toWrite)
+        return out.size() < maxBytes
+    }
+
+    fun size(): Int = out.size()
+    fun toByteArray(): ByteArray = out.toByteArray()
+    fun reset() = out.reset()
+}
+
+data class ParsedWav(val sampleRateHz: Int, val pcmData: ByteArray)
+
+object WavParser {
+    fun parse(wavBytes: ByteArray): ParsedWav? {
+        if (wavBytes.size < 44) return null
+        val header = String(wavBytes, 0, 4, Charsets.US_ASCII)
+        val wave = String(wavBytes, 8, 4, Charsets.US_ASCII)
+        if (header != "RIFF" || wave != "WAVE") return null
+        val sr = ByteBuffer.wrap(wavBytes, 24, 4).order(ByteOrder.LITTLE_ENDIAN).int
+        val safeSr = if (sr in 8000..48000) sr else 22050
+        return ParsedWav(safeSr, wavBytes.copyOfRange(44, wavBytes.size))
+    }
+}
+
+class VoiceStateTracker {
+    var current: ANHMSCharacterState = ANHMSCharacterState.IDLE
+        private set
+
+    fun onStartListening(): ANHMSCharacterState {
+        current = ANHMSCharacterState.ATTENTIVE
+        return current
+    }
+
+    fun onStartSpeaking(): ANHMSCharacterState {
+        current = ANHMSCharacterState.SPEAKING
+        return current
+    }
+
+    fun onFinishOrBargeIn(): ANHMSCharacterState {
+        current = ANHMSCharacterState.IDLE
+        return current
+    }
+}
 
 class VoiceLoopController(
     private val context: Context,
@@ -20,43 +87,179 @@ class VoiceLoopController(
     private val onSpeakingChanged: (Boolean) -> Unit,
     private val onTranscript: (String) -> Unit,
     private val onStatusMessage: (String) -> Unit,
+    private val onOfflinePcmCaptured: (ByteArray) -> Unit = {},
 ) {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+
+    private val isRecording = AtomicBoolean(false)
+    private val isPlayingTrack = AtomicBoolean(false)
+    private var audioRecord: AudioRecord? = null
+    private var audioTrack: AudioTrack? = null
+    private var recordThread: Thread? = null
+    private var playThread: Thread? = null
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale.US
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        onSpeakingChanged(true)
-                    }
-
-                    override fun onDone(utteranceId: String?) {
-                        onSpeakingChanged(false)
-                    }
-
+                    override fun onStart(utteranceId: String?) = onSpeakingChanged(true)
+                    override fun onDone(utteranceId: String?) = onSpeakingChanged(false)
                     @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        onSpeakingChanged(false)
-                    }
+                    override fun onError(utteranceId: String?) = onSpeakingChanged(false)
                 })
                 ttsReady = true
             }
         }
     }
 
-    fun isVoiceRecognitionAvailable(): Boolean {
+    fun isRomSttAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    fun isRecordingNow(): Boolean = isRecording.get()
+
+    fun startOrStopOfflinePcmPtt(onPermissionNeeded: () -> Unit) {
+        if (isRecording.get()) {
+            stopOfflinePcmCapture(dispatch = true)
+            return
+        }
         val permGranted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
-        return permGranted && SpeechRecognizer.isRecognitionAvailable(context)
+        if (!permGranted) {
+            onPermissionNeeded()
+            return
+        }
+        startOfflinePcmCapture()
     }
 
-    fun startPushToTalk(onPermissionNeeded: () -> Unit) {
+    @SuppressLint("MissingPermission")
+    private fun startOfflinePcmCapture() {
+        bargeInStopAll()
+        val minBuf = AudioRecord.getMinBufferSize(
+            VoiceAudioSpec.SAMPLE_RATE_HZ,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        ).coerceAtLeast(4096)
+
+        val rec = runCatching {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                VoiceAudioSpec.SAMPLE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                minBuf,
+            )
+        }.getOrNull()
+
+        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec?.release()
+            onStatusMessage("Mic init failed: use text dock")
+            onListeningChanged(false)
+            return
+        }
+
+        audioRecord = rec
+        isRecording.set(true)
+        onListeningChanged(true)
+        onStatusMessage("Recording POCO PTT (max 15s)… tap PTT to send")
+
+        val pcmBuf = BoundedPcmBuffer()
+        recordThread = Thread {
+            val chunk = ByteArray(2048)
+            runCatching {
+                rec.startRecording()
+                while (isRecording.get()) {
+                    val read = rec.read(chunk, 0, chunk.size)
+                    if (read > 0 && !pcmBuf.append(chunk, read)) {
+                        break // Hit 15s (480 KB) hard cap
+                    }
+                }
+            }
+            val captured = pcmBuf.toByteArray()
+            releaseAudioRecord()
+            isRecording.set(false)
+            onListeningChanged(false)
+            if (captured.isNotEmpty()) {
+                onOfflinePcmCaptured(captured)
+            }
+        }.apply { start() }
+    }
+
+    fun stopOfflinePcmCapture(dispatch: Boolean = false) {
+        if (!isRecording.getAndSet(false)) return
+        if (!dispatch) {
+            releaseAudioRecord()
+            onListeningChanged(false)
+        }
+    }
+
+    private fun releaseAudioRecord() {
+        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.release() }
+        audioRecord = null
+    }
+
+    fun playWavBytesOrFallbackTts(wavBytes: ByteArray?, fallbackText: String, ttsEnabled: Boolean) {
+        if (wavBytes != null) {
+            val parsed = WavParser.parse(wavBytes)
+            if (parsed != null && parsed.pcmData.isNotEmpty()) {
+                playPcmViaAudioTrack(parsed.sampleRateHz, parsed.pcmData)
+                return
+            }
+        }
+        speakIfEnabled(fallbackText, ttsEnabled)
+    }
+
+    private fun playPcmViaAudioTrack(sampleRateHz: Int, pcmData: ByteArray) {
+        stopPlaybackOnly()
+        val minBuf = AudioTrack.getMinBufferSize(
+            sampleRateHz,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        ).coerceAtLeast(4096)
+
+        val track = runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRateHz)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(minBuf)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+        }.getOrNull() ?: return
+
+        audioTrack = track
+        isPlayingTrack.set(true)
+        onSpeakingChanged(true)
+
+        playThread = Thread {
+            runCatching {
+                track.play()
+                var offset = 0
+                while (isPlayingTrack.get() && offset < pcmData.size) {
+                    val count = minOf(2048, pcmData.size - offset)
+                    val written = track.write(pcmData, offset, count)
+                    if (written <= 0) break
+                    offset += written
+                }
+            }
+            stopPlaybackOnly()
+        }.apply { start() }
+    }
+
+    fun startRomPushToTalk(onPermissionNeeded: () -> Unit) {
         val permGranted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO
@@ -66,7 +269,7 @@ class VoiceLoopController(
             return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            onStatusMessage("Voice unavailable on ROM: using text dock")
+            onStatusMessage("ROM STT unavailable: switch to POCO PTT or text dock")
             onListeningChanged(false)
             return
         }
@@ -86,9 +289,7 @@ class VoiceLoopController(
                     override fun onResults(results: Bundle?) {
                         onListeningChanged(false)
                         val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                        if (!text.isNullOrBlank()) {
-                            onTranscript(text)
-                        }
+                        if (!text.isNullOrBlank()) onTranscript(text)
                     }
                     override fun onPartialResults(partialResults: Bundle?) {
                         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -113,15 +314,27 @@ class VoiceLoopController(
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 
-    fun stopSpeaking() {
-        tts?.stop()
+    private fun stopPlaybackOnly() {
+        isPlayingTrack.set(false)
+        runCatching { audioTrack?.pause() }
+        runCatching { audioTrack?.flush() }
+        runCatching { audioTrack?.stop() }
+        runCatching { audioTrack?.release() }
+        audioTrack = null
         onSpeakingChanged(false)
     }
 
+    fun bargeInStopAll() {
+        stopOfflinePcmCapture(dispatch = false)
+        runCatching { recognizer?.cancel() }
+        runCatching { tts?.stop() }
+        stopPlaybackOnly()
+    }
+
     fun destroy() {
+        bargeInStopAll()
         recognizer?.destroy()
         recognizer = null
-        tts?.stop()
         tts?.shutdown()
         tts = null
     }
