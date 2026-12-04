@@ -21,6 +21,12 @@ data class VoicePttResult(
     val sttStatus: String,
 )
 
+data class SpectraChannel(
+    val name: String,
+    val url: String,
+    val score: Double = 100.0,
+)
+
 class MeshClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
@@ -205,6 +211,38 @@ class MeshClient(
                 audioWavB64 = wavB64,
                 sttStatus = payload.optString("stt_status", "UNAVAILABLE"),
             )
+        }
+    }
+
+    fun fetchSpectraChannels(
+        hostInput: String,
+        bearerToken: String,
+        query: String = "",
+    ): Result<List<SpectraChannel>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val qEncoded = java.net.URLEncoder.encode(query, "UTF-8")
+        val req = Request.Builder()
+            .url("$base/api/mesh/spectra/channels?q=$qEncoded")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val root = JSONObject(resp.body?.string().orEmpty())
+            val arr = root.optJSONArray("channels") ?: return@use emptyList()
+            val out = ArrayList<SpectraChannel>(arr.length())
+            for (i in 0 until arr.length()) {
+                val item = arr.getJSONObject(i)
+                out.add(
+                    SpectraChannel(
+                        name = item.optString("name", "Stream"),
+                        url = item.optString("url", ""),
+                        score = item.optDouble("score", 100.0),
+                    )
+                )
+            }
+            out
         }
     }
 }

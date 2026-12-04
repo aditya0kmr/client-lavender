@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-056",
+  "name": "SENTINEL",
+  "habitat_title": "Security Chamber",
+  "accent_hex": "#F43F5E",
+  "endpoint": "/api/mesh/sentinel/chamber",
+  "zones": {
+    "PRESENCE": { "label": "Gate", "summary": "R0-R5 fail-closed policy perimeter" },
+    "WORK": { "label": "Audit", "summary": "BLACK BOX SHA-256 chain & FINANCE-LOCK" },
+    "INFORMATION": { "label": "Escalations", "summary": "Pending POCO-only R4/R5 payloads" }
+  }
+}

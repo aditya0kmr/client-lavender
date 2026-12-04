@@ -51,6 +51,11 @@ dependencies {
     implementation("com.google.android.filament:gltfio-android:1.56.0")
     implementation("com.google.android.filament:filament-utils-android:1.56.0")
 
+    // Media3 ExoPlayer for SPECTRA (AZ-060) IPTV playback (compileSdk 34 compatible)
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 }

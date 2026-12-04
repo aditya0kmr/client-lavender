@@ -42,12 +42,15 @@ import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.SentinelApprovalItem
+import com.lavender.client.mesh.SpectraChannel
+import com.lavender.client.media.SpectraMediaPanel
 import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
 
 enum class LavenderTab(val label: String) {
     AADYA("AADYA"),
     AGENTS("Agents (111)"),
+    MEDIA("SPECTRA"),
     SENTINEL("SENTINEL"),
     PAIRING("Pairing"),
 }
@@ -82,6 +85,9 @@ fun LavenderShellScreen(
     onTogglePttMode: () -> Unit = {},
     onStartPushToTalk: () -> Unit = {},
     onBargeInStop: () -> Unit = {},
+    spectraChannels: List<SpectraChannel> = emptyList(),
+    onSearchSpectra: (String) -> Unit = {},
+    onMediaPlayingChanged: (Boolean) -> Unit = {},
     spatialViewportSlot: @Composable () -> Unit = {
         Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
     },
@@ -232,6 +238,11 @@ fun LavenderShellScreen(
                             activeTab = LavenderTab.AADYA
                         }
                     },
+                )
+                LavenderTab.MEDIA -> SpectraMediaPanel(
+                    channels = spectraChannels,
+                    onSearchChannels = onSearchSpectra,
+                    onPlayingStateChanged = onMediaPlayingChanged,
                 )
                 LavenderTab.SENTINEL -> SentinelViewerPane(
                     items = sentinelItems,

@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-037",
+  "name": "NAVIGATOR",
+  "habitat_title": "Mission Control",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/navigator/missions",
+  "zones": {
+    "PRESENCE": { "label": "Brief", "summary": "Active mission queue & priority" },
+    "WORK": { "label": "Stages", "summary": "Step routing & dependency graph" },
+    "INFORMATION": { "label": "Status", "summary": "Verified mission state ledger" }
+  }
+}

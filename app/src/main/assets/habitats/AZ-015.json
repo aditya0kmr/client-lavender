@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-015",
+  "name": "CHRONOS",
+  "habitat_title": "Temporal Observatory",
+  "accent_hex": "#E6C27A",
+  "endpoint": "/api/mesh/chronos/timeline",
+  "zones": {
+    "PRESENCE": { "label": "Clock", "summary": "APScheduler routines & reminders" },
+    "WORK": { "label": "Timeline", "summary": "Task & event cadence stream" },
+    "INFORMATION": { "label": "Vault", "summary": "RECOVERY VAULT snapshot timestamps" }
+  }
+}

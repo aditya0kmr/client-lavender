@@ -17,6 +17,8 @@ import com.lavender.client.mesh.MeshClient
 import com.lavender.client.mesh.MeshJsonParser
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.SentinelApprovalItem
+import com.lavender.client.mesh.SpectraChannel
+import com.lavender.client.media.SpectraPlaybackPolicy
 import com.lavender.client.spatial.FilamentViewport
 import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
@@ -67,6 +69,8 @@ class MainActivity : ComponentActivity() {
     )
     private val agents = mutableStateListOf<AgentEntry>()
     private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
+    private val spectraChannels = mutableStateListOf<SpectraChannel>()
+    private var isVideoPlaying by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -152,6 +156,14 @@ class MainActivity : ComponentActivity() {
                         anhmsState = ANHMSCharacterState.IDLE
                         voiceCaption = "Stopped"
                     },
+                    spectraChannels = spectraChannels,
+                    onSearchSpectra = { q -> refreshSpectra(q) },
+                    onMediaPlayingChanged = { playing ->
+                        isVideoPlaying = playing
+                        if (SpectraPlaybackPolicy.shouldPause3dViewport(true, playing)) {
+                            is3dModeEnabled = false
+                        }
+                    },
                     spatialViewportSlot = {
                         FilamentViewport(
                             runtimeState = runtimeState,
@@ -203,6 +215,7 @@ class MainActivity : ComponentActivity() {
         )
         refreshAgents("")
         refreshSentinel()
+        refreshSpectra("")
     }
 
     private fun dispatchCommand(text: String) {
@@ -248,6 +261,19 @@ class MainActivity : ComponentActivity() {
                 res.onSuccess { list ->
                     sentinelItems.clear()
                     sentinelItems.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun refreshSpectra(query: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchSpectraChannels(pocoHost, bearerToken, query)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    spectraChannels.clear()
+                    spectraChannels.addAll(list)
                 }
             }
         }

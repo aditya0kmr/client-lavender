@@ -18,7 +18,7 @@ data class SpecialistPanelData(
 )
 
 object HabitatRepository {
-    val PILOT_IDS = setOf("AZ-001", "AZ-005", "AZ-006", "AZ-023")
+    val PILOT_IDS = setOf("AZ-001", "AZ-005", "AZ-006", "AZ-015", "AZ-023", "AZ-037", "AZ-056")
 
     fun parseManifest(jsonStr: String): HabitatManifest {
         val obj = JSONObject(jsonStr)
@@ -51,6 +51,18 @@ object HabitatRepository {
             "AZ-023" -> {
                 metrics.add("Branch" to obj.optString("branch", "UNKNOWN"))
                 metrics.add("Dirty Files" to obj.opt("dirty_files")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+            }
+            "AZ-056" -> {
+                metrics.add("FINANCE-LOCK" to obj.optString("finance_lock", "ACTIVE"))
+                metrics.add("Pending R4/R5" to obj.opt("pending_count")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+                metrics.add("Audits" to obj.opt("audit_count")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+            }
+            "AZ-037" -> {
+                metrics.add("Missions" to obj.opt("mission_count")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+            }
+            "AZ-015" -> {
+                metrics.add("Tasks" to obj.opt("tasks_count")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+                metrics.add("Vault" to obj.optString("latest_backup", "UNKNOWN"))
             }
             else -> {
                 metrics.add("MESH State" to obj.optString("state", "UNKNOWN"))
