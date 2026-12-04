@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -125,15 +127,19 @@ fun FilamentViewport(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(250.dp)
-                .background(LavenderPalette.Stage, RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .clipToBounds()
+                .background(LavenderPalette.Stage)
         ) {
             AndroidView(
                 factory = { ctx ->
-                    SurfaceView(ctx).also { sv ->
-                        holder.attachSurfaceView(sv)
+                    SurfaceView(ctx).apply {
+                        setZOrderOnTop(false)
+                        setZOrderMediaOverlay(false)
+                        holder.attachSurfaceView(this)
                     }
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().clipToBounds(),
             )
 
             if (showHud) {
@@ -423,7 +429,11 @@ private class FilamentSceneHolder(private val context: Context) {
 
         val charAsset = characterAsset ?: return
         val tm = engine.transformManager
-        val rootTi = tm.getInstance(charAsset.root)
+        var rootTi = tm.getInstance(charAsset.root)
+        if (rootTi == 0) {
+            tm.create(charAsset.root)
+            rootTi = tm.getInstance(charAsset.root)
+        }
         val animator = charAsset.instance.animator
 
         if (!d.isPaused) {
@@ -431,12 +441,18 @@ private class FilamentSceneHolder(private val context: Context) {
         }
 
         if (animator.animationCount > 0) {
-            val clipIdx = AnimationClipResolver.resolveClipIndex(d.anhmsState, clipNames)
-            if (clipIdx >= 0) {
-                val dur = animator.getAnimationDuration(clipIdx).coerceAtLeast(0.1f)
-                animator.applyAnimation(clipIdx, animElapsedSec % dur)
-                animator.updateBoneMatrices()
+            val idleIdx = AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.IDLE, clipNames)
+            val targetIdx = AnimationClipResolver.resolveClipIndex(d.anhmsState, clipNames)
+            // Always apply full-body idle base first so partial/additive clips never snap to T-pose
+            if (idleIdx >= 0) {
+                val idleDur = animator.getAnimationDuration(idleIdx).coerceAtLeast(0.1f)
+                animator.applyAnimation(idleIdx, animElapsedSec % idleDur)
             }
+            if (targetIdx >= 0 && targetIdx != idleIdx) {
+                val targetDur = animator.getAnimationDuration(targetIdx).coerceAtLeast(0.1f)
+                animator.applyAnimation(targetIdx, animElapsedSec % targetDur)
+            }
+            animator.updateBoneMatrices()
             if (rootTi != 0) {
                 tm.setTransform(
                     rootTi,
