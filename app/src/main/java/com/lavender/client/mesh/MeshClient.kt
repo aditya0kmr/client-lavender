@@ -1,5 +1,6 @@
 package com.lavender.client.mesh
 
+import android.content.Context
 import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
 import okhttp3.MediaType.Companion.toMediaType
@@ -26,6 +27,36 @@ data class SpectraChannel(
     val url: String,
     val score: Double = 100.0,
 )
+
+object MeshAuthStore {
+    private const val PREFS_NAME = "lavender_mesh_auth"
+    private const val KEY_HOST = "poco_host"
+    private const val KEY_TOKEN = "bearer_token"
+
+    fun save(context: Context, host: String, token: String) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_HOST, host.trim())
+            .putString(KEY_TOKEN, token.trim())
+            .apply()
+    }
+
+    fun load(context: Context): Pair<String, String>? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val host = prefs.getString(KEY_HOST, null)?.trim().orEmpty()
+        val token = prefs.getString(KEY_TOKEN, null)?.trim().orEmpty()
+        return if (host.isNotBlank() && token.isNotBlank()) host to token else null
+    }
+
+    fun clear(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
+    }
+}
 
 class MeshClient(
     private val http: OkHttpClient = OkHttpClient.Builder()

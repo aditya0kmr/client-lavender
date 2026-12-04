@@ -24,16 +24,20 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface as ComposeSurface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
@@ -46,6 +50,7 @@ import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.media.SpectraMediaPanel
+import com.lavender.client.spatial.HabitatProfiles
 import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
 
@@ -76,6 +81,7 @@ fun LavenderShellScreen(
     onDenySentinel: (String) -> Unit,
     onEmergencyPause: () -> Unit,
     activeHabitatTitle: String = "Central Intelligence Residence",
+    activeAgentId: String = "AZ-001",
     specialistPanel: SpecialistPanelData? = null,
     onSelectHabitatAgent: (String) -> Unit = {},
     voiceCaption: String? = null,
@@ -94,7 +100,20 @@ fun LavenderShellScreen(
     },
 ) {
     var activeTab by remember { mutableStateOf(LavenderTab.AADYA) }
+    var previousTab by remember { mutableStateOf(LavenderTab.AADYA) }
+    var allow3dMountAfterMedia by remember { mutableStateOf(true) }
     var commandText by remember { mutableStateOf("") }
+
+    LaunchedEffect(activeTab) {
+        if (previousTab == LavenderTab.MEDIA && activeTab == LavenderTab.AADYA) {
+            allow3dMountAfterMedia = false
+            kotlinx.coroutines.delay(80)
+            allow3dMountAfterMedia = true
+        } else {
+            allow3dMountAfterMedia = true
+        }
+        previousTab = activeTab
+    }
 
     Scaffold(
         containerColor = LavenderPalette.Stage,
@@ -231,10 +250,12 @@ fun LavenderShellScreen(
                 LavenderTab.AADYA -> AadyaHomePane(
                     runtimeState = runtimeState,
                     anhmsState = anhmsState,
-                    is3dModeEnabled = is3dModeEnabled,
+                    is3dModeEnabled = is3dModeEnabled && allow3dMountAfterMedia,
                     onToggle3dMode = onToggle3dMode,
                     activeHabitatTitle = activeHabitatTitle,
+                    activeAgentId = activeAgentId,
                     specialistPanel = specialistPanel,
+                    onReturnToAadya = { onSelectHabitatAgent("AZ-001") },
                     conversation = conversation,
                     spatialViewportSlot = spatialViewportSlot,
                 )
@@ -307,7 +328,9 @@ private fun AadyaHomePane(
     is3dModeEnabled: Boolean,
     onToggle3dMode: () -> Unit,
     activeHabitatTitle: String,
+    activeAgentId: String,
     specialistPanel: SpecialistPanelData?,
+    onReturnToAadya: () -> Unit,
     conversation: List<ConversationLine>,
     spatialViewportSlot: @Composable () -> Unit,
 ) {
@@ -317,12 +340,32 @@ private fun AadyaHomePane(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(activeHabitatTitle, color = LavenderPalette.TextSecondary, fontSize = 12.sp)
-            TextButton(onClick = onToggle3dMode) {
+            Text(
+                text = activeHabitatTitle,
+                color = LavenderPalette.TextSecondary,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
+            )
+            ComposeSurface(
+                color = LavenderPalette.SurfaceElevated,
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onToggle3dMode),
+            ) {
                 Text(
-                    text = if (is3dModeEnabled) "Switch to 2D Safe" else "Enable 3D Stage",
+                    text = if (is3dModeEnabled) "2D View" else "3D View",
                     color = LavenderPalette.AadyaChampagne,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
         }
@@ -333,23 +376,59 @@ private fun AadyaHomePane(
             Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
         }
 
-        if (specialistPanel != null) {
+        val habitatProfile = HabitatProfiles.forAgent(activeAgentId)
+        if (specialistPanel != null || activeAgentId != "AZ-001") {
             Card(
                 colors = CardDefaults.cardColors(containerColor = LavenderPalette.SurfaceElevated),
                 border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
                 shape = RoundedCornerShape(10.dp),
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-                    Text(
-                        "${specialistPanel.agentId} · ${specialistPanel.title} (${specialistPanel.status})",
-                        color = LavenderPalette.AadyaChampagne,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${habitatProfile.agentId} · ${habitatProfile.title}" +
+                                (specialistPanel?.let { " (${it.status})" } ?: ""),
+                            color = LavenderPalette.AadyaChampagne,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        )
+                        if (activeAgentId != "AZ-001") {
+                            Text(
+                                text = "AZ-001",
+                                color = LavenderPalette.VerifiedEmerald,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clickable(onClick = onReturnToAadya),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        specialistPanel.metrics.forEach { (k, v) ->
-                            Text("$k: $v", color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                    Text(
+                        text = "Work: ${habitatProfile.workFocus}  ·  Info: ${habitatProfile.infoFocus}",
+                        color = LavenderPalette.TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (specialistPanel != null && specialistPanel.metrics.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            specialistPanel.metrics.forEach { (k, v) ->
+                                Text(
+                                    text = "$k: $v",
+                                    color = LavenderPalette.TextPrimary,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -360,15 +439,56 @@ private fun AadyaHomePane(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (conversation.isEmpty()) {
+                item(key = "status_ready_card") {
+                    val isConnected = runtimeState != MeshRuntimeState.DISCONNECTED && runtimeState != MeshRuntimeState.STALE
+                    val statusSummary = when {
+                        is3dModeEnabled && isConnected -> "3D Residence active · Live MESH stream connected"
+                        is3dModeEnabled && !isConnected -> "3D Residence preview · Pair in Pairing tab for live MESH"
+                        !is3dModeEnabled && isConnected -> "2D View active · Live MESH stream connected"
+                        else -> "2D View active · Pair with POCO M4 Pro 5G in Pairing tab"
+                    }
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(
+                                "AADYA (AZ-001) · ${anhmsState.name}",
+                                color = LavenderPalette.AadyaChampagne,
+                                fontSize = 11.sp,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = statusSummary,
+                                color = LavenderPalette.TextPrimary,
+                                fontSize = 13.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
             items(conversation, key = { it.id }) { line ->
+                var expanded by remember(line.id) { mutableStateOf(false) }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
                     shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { expanded = !expanded },
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${line.speaker} · ${line.stateTag}", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(line.text, color = LavenderPalette.TextPrimary, fontSize = 14.sp)
+                        Text(
+                            text = line.text,
+                            color = LavenderPalette.TextPrimary,
+                            fontSize = 13.sp,
+                            maxLines = if (expanded) Int.MAX_VALUE else 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

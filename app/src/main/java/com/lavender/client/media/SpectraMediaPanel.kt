@@ -36,12 +36,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.ui.PlayerView
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.ui.LavenderPalette
 
 object SpectraPlaybackPolicy {
+    const val MAX_BUFFER_BYTES: Int = 4 * 1024 * 1024
+
     fun shouldPause3dViewport(isMediaPanelActive: Boolean, isVideoPlaying: Boolean): Boolean =
         isMediaPanelActive && isVideoPlaying
 }
@@ -57,15 +61,32 @@ fun SpectraMediaPanel(
     val lifecycleOwner = LocalLifecycleOwner.current
     var query by remember { mutableStateOf("") }
     var activeChannel by remember { mutableStateOf<SpectraChannel?>(null) }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
     val exoPlayer = remember(context) {
-        ExoPlayer.Builder(context).build().apply {
-            addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    onPlayingStateChanged(isPlaying)
-                }
-            })
-        }
+        val loadControl = DefaultLoadControl.Builder()
+            .setAllocator(DefaultAllocator(true, 64 * 1024))
+            .setBufferDurationsMs(2_500, 10_000, 1_000, 2_000)
+            .setTargetBufferBytes(SpectraPlaybackPolicy.MAX_BUFFER_BYTES)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+        ExoPlayer.Builder(context)
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        onPlayingStateChanged(isPlaying)
+                    }
+                })
+            }
+    }
+
+    fun stopAndDetachPlayer() {
+        playerViewRef?.player = null
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        onPlayingStateChanged(false)
     }
 
     DisposableEffect(lifecycleOwner, exoPlayer) {
@@ -78,7 +99,8 @@ fun SpectraMediaPanel(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            onPlayingStateChanged(false)
+            stopAndDetachPlayer()
+            playerViewRef = null
             exoPlayer.release()
         }
     }
@@ -97,6 +119,19 @@ fun SpectraMediaPanel(
                     PlayerView(ctx).apply {
                         player = exoPlayer
                         useController = true
+                        playerViewRef = this
+                    }
+                },
+                update = { view ->
+                    if (view.player !== exoPlayer) {
+                        view.player = exoPlayer
+                    }
+                    playerViewRef = view
+                },
+                onRelease = { view ->
+                    view.player = null
+                    if (playerViewRef === view) {
+                        playerViewRef = null
                     }
                 },
                 modifier = Modifier
@@ -107,10 +142,8 @@ fun SpectraMediaPanel(
                 Text("Now: ${activeChannel!!.name}", color = LavenderPalette.VerifiedEmerald, fontSize = 12.sp)
                 Button(
                     onClick = {
-                        exoPlayer.stop()
-                        exoPlayer.clearMediaItems()
+                        stopAndDetachPlayer()
                         activeChannel = null
-                        onPlayingStateChanged(false)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.SentinelCrimson),
                 ) {

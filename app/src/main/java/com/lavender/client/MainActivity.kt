@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
+import com.lavender.client.mesh.MeshAuthStore
 import com.lavender.client.mesh.MeshClient
 import com.lavender.client.mesh.MeshJsonParser
 import com.lavender.client.mesh.MeshRuntimeState
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private var pocoHost by mutableStateOf("")
     private var bearerToken by mutableStateOf("")
     private var activeHabitatTitle by mutableStateOf("Central Intelligence Residence")
+    private var activeAgentId by mutableStateOf("AZ-001")
     private var specialistPanel by mutableStateOf<SpecialistPanelData?>(null)
     private var voiceCaption by mutableStateOf<String?>(null)
     private var isTtsEnabled by mutableStateOf(false)
@@ -60,13 +62,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val conversation = mutableStateListOf(
-        ConversationLine(
-            speaker = "AADYA (AZ-001)",
-            text = "2D Safe Shell active. Pair with POCO M4 Pro 5G in the Pairing tab to stream live MESH events.",
-            stateTag = "IDLE",
-        )
-    )
+    private val conversation = mutableStateListOf<ConversationLine>()
     private val agents = mutableStateListOf<AgentEntry>()
     private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
     private val spectraChannels = mutableStateListOf<SpectraChannel>()
@@ -105,7 +101,15 @@ class MainActivity : ComponentActivity() {
                 dispatchOfflineVoicePtt(pcmBytes)
             },
         )
+        val savedAuth = MeshAuthStore.load(this)
+        if (savedAuth != null) {
+            pocoHost = savedAuth.first
+            bearerToken = savedAuth.second
+        }
         usePocoOfflinePtt = !voiceController.isRomSttAvailable() || pocoHost.isNotBlank()
+        if (savedAuth != null) {
+            connectAndSync()
+        }
         setContent {
             LavenderTheme {
                 LavenderShellScreen(
@@ -132,6 +136,7 @@ class MainActivity : ComponentActivity() {
                         dispatchCommand("emergency_pause")
                     },
                     activeHabitatTitle = activeHabitatTitle,
+                    activeAgentId = activeAgentId,
                     specialistPanel = specialistPanel,
                     onSelectHabitatAgent = { aid -> switchHabitat(aid) },
                     voiceCaption = voiceCaption,
@@ -165,6 +170,7 @@ class MainActivity : ComponentActivity() {
                         FilamentViewport(
                             runtimeState = runtimeState,
                             anhmsState = anhmsState,
+                            activeAgentId = activeAgentId,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason
@@ -187,6 +193,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 res.onSuccess { tok ->
                     bearerToken = tok
+                    MeshAuthStore.save(this@MainActivity, host, tok)
                     connectAndSync()
                 }.onFailure { err ->
                     connectionError = err.message ?: "PIN pairing failed"
@@ -294,6 +301,7 @@ class MainActivity : ComponentActivity() {
 
     private fun switchHabitat(agentId: String) {
         val manifest = HabitatRepository.loadManifest(this, agentId) ?: return
+        activeAgentId = manifest.agentId
         activeHabitatTitle = manifest.habitatTitle
         if (pocoHost.isBlank() || bearerToken.isBlank()) {
             specialistPanel = SpecialistPanelData(manifest.agentId, manifest.habitatTitle, "UNKNOWN", emptyList())

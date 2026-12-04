@@ -111,6 +111,8 @@ class VoiceLoopController(
                     override fun onError(utteranceId: String?) = onSpeakingChanged(false)
                 })
                 ttsReady = true
+            } else {
+                ttsReady = false
             }
         }
     }
@@ -327,7 +329,9 @@ class VoiceLoopController(
     fun bargeInStopAll() {
         stopOfflinePcmCapture(dispatch = false)
         runCatching { recognizer?.cancel() }
-        runCatching { tts?.stop() }
+        if (ttsReady) {
+            runCatching { tts?.stop() }
+        }
         stopPlaybackOnly()
     }
 
@@ -335,7 +339,10 @@ class VoiceLoopController(
         bargeInStopAll()
         recognizer?.destroy()
         recognizer = null
-        tts?.shutdown()
+        if (ttsReady) {
+            ttsReady = false
+            runCatching { tts?.shutdown() }
+        }
         tts = null
     }
 }

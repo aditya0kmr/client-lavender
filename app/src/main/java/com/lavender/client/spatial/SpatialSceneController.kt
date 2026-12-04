@@ -14,18 +14,18 @@ enum class HabitatZone(
 ) {
     PRESENCE(
         label = "Presence",
-        eye = floatArrayOf(0.35f, 1.15f, 2.95f),
-        target = floatArrayOf(0.0f, 0.98f, 0.2f),
+        eye = floatArrayOf(0.35f, 1.25f, 3.25f),
+        target = floatArrayOf(0.0f, 1.12f, 0.2f),
     ),
     WORK(
         label = "Work",
-        eye = floatArrayOf(-1.35f, 1.35f, 2.85f),
-        target = floatArrayOf(-0.45f, 0.85f, 0.0f),
+        eye = floatArrayOf(-1.35f, 1.40f, 3.15f),
+        target = floatArrayOf(-0.45f, 1.02f, 0.0f),
     ),
     INFORMATION(
         label = "Info",
-        eye = floatArrayOf(1.45f, 1.45f, 3.10f),
-        target = floatArrayOf(0.35f, 0.90f, 0.0f),
+        eye = floatArrayOf(1.45f, 1.48f, 3.35f),
+        target = floatArrayOf(0.35f, 1.05f, 0.0f),
     ),
 }
 
@@ -44,8 +44,11 @@ data class AssetBudgetResult(
 )
 
 object AssetBudgetGuard {
+    const val MAX_APK_BYTES: Long = 180L * 1024L * 1024L
     const val MAX_EXTERNAL_GLB_BYTES: Long = 15L * 1024L * 1024L
     const val MAX_EXTERNAL_TRIANGLES: Int = 50_000
+    const val MAX_CUSTOM_AADYA_TRIANGLES: Int = 35_000
+    const val MAX_ACTIVE_HABITAT_TRIANGLES: Int = 15_000
     private const val GLTF_MAGIC = 0x46546C67
     private const val JSON_CHUNK_TYPE = 0x4E4F534A
 
@@ -58,11 +61,22 @@ object AssetBudgetGuard {
             return AssetBudgetResult(false, 0, size, false, "Rejected: file size ${size / (1024 * 1024)}MB > 15MB budget")
         }
         return runCatching {
-            val bytes = file.readBytes()
+            validateGlbBytes(file.readBytes(), MAX_EXTERNAL_TRIANGLES)
+        }.getOrElse { err ->
+            AssetBudgetResult(false, 0, size, false, "Invalid GLB: ${err.message}")
+        }
+    }
+
+    fun validateGlbBytes(bytes: ByteArray, maxTriangles: Int = MAX_EXTERNAL_TRIANGLES): AssetBudgetResult {
+        val size = bytes.size.toLong()
+        if (size > MAX_EXTERNAL_GLB_BYTES) {
+            return AssetBudgetResult(false, 0, size, false, "Rejected: size ${size / (1024 * 1024)}MB > 15MB budget")
+        }
+        return runCatching {
             val (tris, hasWebp) = inspectGlbStats(bytes)
             when {
                 hasWebp -> AssetBudgetResult(false, tris, size, true, "Rejected: image/webp texture unsupported by Android gltfio")
-                tris > MAX_EXTERNAL_TRIANGLES -> AssetBudgetResult(false, tris, size, false, "Rejected: $tris triangles > $MAX_EXTERNAL_TRIANGLES budget")
+                tris > maxTriangles -> AssetBudgetResult(false, tris, size, false, "Rejected: $tris triangles > $maxTriangles budget")
                 else -> AssetBudgetResult(true, tris, size, false, "OK")
             }
         }.getOrElse { err ->
@@ -186,10 +200,10 @@ data class SceneDirective(
 )
 
 object SpatialSceneController {
-    private val CHAMPAGNE = floatArrayOf(0.95f, 0.85f, 0.65f)
-    private val CRIMSON = floatArrayOf(0.96f, 0.25f, 0.37f)
-    private val EMERALD = floatArrayOf(0.10f, 0.82f, 0.58f)
-    private val MUTED_SLATE = floatArrayOf(0.35f, 0.42f, 0.52f)
+    private val WARM_KEY_4200K = floatArrayOf(1.0f, 0.91f, 0.82f)
+    private val CRIMSON = floatArrayOf(0.96f, 0.32f, 0.40f)
+    private val SOFT_GOLD_KEY = floatArrayOf(0.98f, 0.90f, 0.78f)
+    private val MUTED_SLATE = floatArrayOf(0.45f, 0.50f, 0.58f)
 
     fun deriveDirective(
         runtimeState: MeshRuntimeState,
@@ -240,8 +254,8 @@ object SpatialSceneController {
             MeshRuntimeState.VERIFYING, MeshRuntimeState.COMPLETED -> SceneDirective(
                 zone = zone,
                 anhmsState = anhmsState,
-                lightIntensity = 95_000f,
-                accentRgb = EMERALD,
+                lightIntensity = 88_000f,
+                accentRgb = SOFT_GOLD_KEY,
                 motionAmplitude = if (anhmsState == ANHMSCharacterState.CELEBRATING) 0.03f else 0.015f,
                 animationSpeed = 1.0f,
                 isPaused = false,
@@ -251,8 +265,8 @@ object SpatialSceneController {
             MeshRuntimeState.QUEUED, MeshRuntimeState.RUNNING -> SceneDirective(
                 zone = zone,
                 anhmsState = anhmsState,
-                lightIntensity = 90_000f,
-                accentRgb = CHAMPAGNE,
+                lightIntensity = 86_000f,
+                accentRgb = WARM_KEY_4200K,
                 motionAmplitude = 0.025f,
                 animationSpeed = 1.0f,
                 isPaused = false,
@@ -262,13 +276,309 @@ object SpatialSceneController {
             else -> SceneDirective(
                 zone = zone,
                 anhmsState = anhmsState,
-                lightIntensity = 80_000f,
-                accentRgb = CHAMPAGNE,
+                lightIntensity = 85_000f,
+                accentRgb = WARM_KEY_4200K,
                 motionAmplitude = 0.012f,
                 animationSpeed = 0.85f,
                 isPaused = false,
                 isDimmed = false,
                 approvalBannerVisible = false,
+            )
+        }
+    }
+}
+
+/**
+ * Logical presentation states for the PRISM AURORA particle transition layer,
+ * strictly decoupled from task execution state.
+ */
+enum class PresentationState {
+    HIDDEN,
+    SUMMONING,
+    ASSEMBLED,
+    DISSOLVING,
+    TRANSFERRING,
+    REASSEMBLING,
+    DEGRADED,
+}
+
+data class ParticleMotePose(
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val scale: Float,
+)
+
+/**
+ * Bounded, interruptible particle choreography controller (24 motes, 0 draw calls when dormant).
+ */
+class ParticleTransitionController(
+    val moteCount: Int = DEFAULT_MOTE_COUNT,
+) {
+    companion object {
+        const val DEFAULT_MOTE_COUNT = 24
+        const val SUMMON_DURATION_SEC = 0.65f
+        const val DISSOLVE_DURATION_SEC = 0.12f
+        const val TRANSFER_DURATION_SEC = 0.26f
+        const val REASSEMBLE_DURATION_SEC = 0.14f
+    }
+
+    var state: PresentationState = PresentationState.HIDDEN
+        private set
+    private var elapsedSec: Float = 0f
+    private var fromZone: HabitatZone = HabitatZone.PRESENCE
+    private var toZone: HabitatZone = HabitatZone.PRESENCE
+
+    val isParticlesActive: Boolean
+        get() = state == PresentationState.SUMMONING ||
+            state == PresentationState.DISSOLVING ||
+            state == PresentationState.TRANSFERRING ||
+            state == PresentationState.REASSEMBLING
+
+    fun onStageSummon(zone: HabitatZone) {
+        if (state == PresentationState.DEGRADED) return
+        fromZone = zone
+        toZone = zone
+        elapsedSec = 0f
+        state = PresentationState.SUMMONING
+    }
+
+    fun onZoneShift(previous: HabitatZone, next: HabitatZone) {
+        if (previous == next || state == PresentationState.DEGRADED || state == PresentationState.HIDDEN) return
+        fromZone = previous
+        toZone = next
+        elapsedSec = 0f
+        state = PresentationState.DISSOLVING
+    }
+
+    fun onHide() {
+        elapsedSec = 0f
+        state = PresentationState.HIDDEN
+    }
+
+    fun onDegraded() {
+        elapsedSec = 0f
+        state = PresentationState.DEGRADED
+    }
+
+    fun step(dtSec: Float, disabledByContext: Boolean): Boolean {
+        if (disabledByContext) {
+            if (state != PresentationState.HIDDEN && state != PresentationState.DEGRADED) {
+                state = PresentationState.ASSEMBLED
+                elapsedSec = 0f
+            }
+            return false
+        }
+        if (!isParticlesActive) return false
+
+        elapsedSec += dtSec.coerceIn(0f, 0.1f)
+        when (state) {
+            PresentationState.SUMMONING -> {
+                if (elapsedSec >= SUMMON_DURATION_SEC) {
+                    state = PresentationState.ASSEMBLED
+                    elapsedSec = 0f
+                }
+            }
+            PresentationState.DISSOLVING -> {
+                if (elapsedSec >= DISSOLVE_DURATION_SEC) {
+                    elapsedSec -= DISSOLVE_DURATION_SEC
+                    state = PresentationState.TRANSFERRING
+                }
+            }
+            PresentationState.TRANSFERRING -> {
+                if (elapsedSec >= TRANSFER_DURATION_SEC) {
+                    elapsedSec -= TRANSFER_DURATION_SEC
+                    state = PresentationState.REASSEMBLING
+                }
+            }
+            PresentationState.REASSEMBLING -> {
+                if (elapsedSec >= REASSEMBLE_DURATION_SEC) {
+                    state = PresentationState.ASSEMBLED
+                    elapsedSec = 0f
+                }
+            }
+            else -> Unit
+        }
+        return isParticlesActive
+    }
+
+    fun sampleMote(index: Int): ParticleMotePose {
+        if (!isParticlesActive || index !in 0 until moteCount) {
+            return ParticleMotePose(0f, -10f, 0f, 0f)
+        }
+        val phase = index.toFloat() / moteCount.toFloat()
+        val angle = (phase * 6.2831855f) + elapsedSec * 5.2f
+        val baseY = 0.25f + phase * 1.55f
+        val (radius, scale) = when (state) {
+            PresentationState.SUMMONING -> {
+                val t = (elapsedSec / SUMMON_DURATION_SEC).coerceIn(0f, 1f)
+                val r = 0.85f * (1f - t) + 0.16f
+                val s = 0.022f * kotlin.math.sin(t * 3.1415927f).coerceAtLeast(0.15f)
+                r to s
+            }
+            PresentationState.DISSOLVING -> {
+                val t = (elapsedSec / DISSOLVE_DURATION_SEC).coerceIn(0f, 1f)
+                (0.18f + t * 0.45f) to (0.020f * (0.4f + 0.6f * t))
+            }
+            PresentationState.TRANSFERRING -> {
+                val t = (elapsedSec / TRANSFER_DURATION_SEC).coerceIn(0f, 1f)
+                val arc = kotlin.math.sin(t * 3.1415927f) * 0.55f
+                (0.35f + arc) to 0.022f
+            }
+            PresentationState.REASSEMBLING -> {
+                val t = (elapsedSec / REASSEMBLE_DURATION_SEC).coerceIn(0f, 1f)
+                (0.45f * (1f - t) + 0.14f) to (0.020f * (1f - t * 0.7f))
+            }
+            else -> 0f to 0f
+        }
+        val zoneBiasX = when (state) {
+            PresentationState.TRANSFERRING -> {
+                val t = (elapsedSec / TRANSFER_DURATION_SEC).coerceIn(0f, 1f)
+                (fromZone.target[0] * (1f - t) + toZone.target[0] * t) * 0.45f
+            }
+            else -> 0f
+        }
+        return ParticleMotePose(
+            x = zoneBiasX + kotlin.math.cos(angle) * radius,
+            y = baseY + kotlin.math.sin(angle * 1.5f) * 0.08f,
+            z = 0.20f + kotlin.math.sin(angle) * radius,
+            scale = scale,
+        )
+    }
+}
+
+enum class HabitatArchetype {
+    RESIDENCE,
+    EVIDENCE_LAB,
+    MEMORY_ARCHIVE,
+    ENGINEERING_WORKSHOP,
+    SECURITY_CHAMBER,
+}
+
+data class HabitatProfile(
+    val agentId: String,
+    val title: String,
+    val archetype: HabitatArchetype,
+    val keyColorRgb: FloatArray,
+    val keyIntensity: Float,
+    val rimColorRgb: FloatArray,
+    val rimIntensity: Float,
+    val accentColorRgb: FloatArray,
+    val workFocus: String = "Command & Presence",
+    val infoFocus: String = "Live MESH & Telemetry",
+)
+
+object HabitatProfiles {
+    fun forAgent(agentId: String): HabitatProfile = when (agentId.uppercase()) {
+        "AZ-005" -> HabitatProfile(
+            agentId = "AZ-005",
+            title = "Evidence Laboratory",
+            archetype = HabitatArchetype.EVIDENCE_LAB,
+            keyColorRgb = floatArrayOf(0.84f, 0.92f, 1.0f),
+            keyIntensity = 86_000f,
+            rimColorRgb = floatArrayOf(0.45f, 0.78f, 1.0f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.24f, 0.62f, 0.85f),
+            workFocus = "Evidence Comparison",
+            infoFocus = "Cross-Examination Matrix",
+        )
+        "AZ-006" -> HabitatProfile(
+            agentId = "AZ-006",
+            title = "Memory Archive",
+            archetype = HabitatArchetype.MEMORY_ARCHIVE,
+            keyColorRgb = floatArrayOf(1.0f, 0.86f, 0.68f),
+            keyIntensity = 82_000f,
+            rimColorRgb = floatArrayOf(0.88f, 0.72f, 0.45f),
+            rimIntensity = 44_000f,
+            accentColorRgb = floatArrayOf(0.85f, 0.68f, 0.36f),
+            workFocus = "Provenance & Retention Audit",
+            infoFocus = "FTS5 Index Slates",
+        )
+        "AZ-023" -> HabitatProfile(
+            agentId = "AZ-023",
+            title = "Engineering Workshop",
+            archetype = HabitatArchetype.ENGINEERING_WORKSHOP,
+            keyColorRgb = floatArrayOf(0.96f, 0.97f, 1.0f),
+            keyIntensity = 90_000f,
+            rimColorRgb = floatArrayOf(0.55f, 0.76f, 0.96f),
+            rimIntensity = 46_000f,
+            accentColorRgb = floatArrayOf(0.32f, 0.68f, 0.82f),
+            workFocus = "Diff / Build Check",
+            infoFocus = "Branch & Pipeline Status",
+        )
+        "AZ-056" -> HabitatProfile(
+            agentId = "AZ-056",
+            title = "Security Chamber",
+            archetype = HabitatArchetype.SECURITY_CHAMBER,
+            keyColorRgb = floatArrayOf(0.98f, 0.84f, 0.85f),
+            keyIntensity = 78_000f,
+            rimColorRgb = floatArrayOf(0.95f, 0.35f, 0.42f),
+            rimIntensity = 50_000f,
+            accentColorRgb = floatArrayOf(0.92f, 0.25f, 0.35f),
+            workFocus = "Read-Only Risk & Policy Audit",
+            infoFocus = "POCO-Only R4/R5 Guardrail",
+        )
+        else -> HabitatProfile(
+            agentId = "AZ-001",
+            title = "Central Intelligence Residence",
+            archetype = HabitatArchetype.RESIDENCE,
+            keyColorRgb = floatArrayOf(1.0f, 0.91f, 0.82f),
+            keyIntensity = 85_000f,
+            rimColorRgb = floatArrayOf(0.68f, 0.82f, 0.98f),
+            rimIntensity = 42_000f,
+            accentColorRgb = floatArrayOf(0.85f, 0.70f, 0.40f),
+            workFocus = "Sovereign Command Console",
+            infoFocus = "Residence Telemetry",
+        )
+    }
+}
+
+data class ProceduralMotionSample(
+    val bobY: Float,
+    val yawRad: Float,
+    val tiltZ: Float,
+)
+
+object AnhmProceduralMotion {
+    fun sample(state: ANHMSCharacterState, elapsedSec: Float, isPaused: Boolean): ProceduralMotionSample {
+        if (isPaused || state == ANHMSCharacterState.OFFLINE) {
+            return ProceduralMotionSample(0f, 0f, 0f)
+        }
+        return when (state) {
+            ANHMSCharacterState.SPEAKING -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 4.2f) * 0.012f,
+                yawRad = kotlin.math.sin(elapsedSec * 1.9f) * 0.08f,
+                tiltZ = kotlin.math.sin(elapsedSec * 2.6f) * 0.02f,
+            )
+            ANHMSCharacterState.THINKING -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 1.5f) * 0.006f,
+                yawRad = 0.14f + kotlin.math.sin(elapsedSec * 0.8f) * 0.04f,
+                tiltZ = 0.03f,
+            )
+            ANHMSCharacterState.WORKING -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 3.0f) * 0.010f,
+                yawRad = -0.18f + kotlin.math.sin(elapsedSec * 1.6f) * 0.05f,
+                tiltZ = 0f,
+            )
+            ANHMSCharacterState.ATTENTIVE -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 2.2f) * 0.008f,
+                yawRad = kotlin.math.sin(elapsedSec * 1.0f) * 0.05f,
+                tiltZ = 0f,
+            )
+            ANHMSCharacterState.CELEBRATING -> ProceduralMotionSample(
+                bobY = kotlin.math.abs(kotlin.math.sin(elapsedSec * 4.5f)) * 0.028f,
+                yawRad = kotlin.math.sin(elapsedSec * 2.2f) * 0.10f,
+                tiltZ = 0f,
+            )
+            ANHMSCharacterState.GUARDED -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 1.2f) * 0.004f,
+                yawRad = 0f,
+                tiltZ = 0f,
+            )
+            else -> ProceduralMotionSample(
+                bobY = kotlin.math.sin(elapsedSec * 1.8f) * 0.007f,
+                yawRad = kotlin.math.sin(elapsedSec * 0.6f) * 0.03f,
+                tiltZ = 0f,
             )
         }
     }

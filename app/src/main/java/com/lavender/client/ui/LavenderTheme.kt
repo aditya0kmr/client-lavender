@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object LavenderPalette {
-    val Stage = Color(0xFF090B10)
+    val Stage = Color(0xFF070A12)
     val Surface = Color(0xFF141821)
     val SurfaceElevated = Color(0xFF1B2130)
     val TextPrimary = Color(0xFFF8FAFC)

@@ -2,10 +2,15 @@ package com.lavender.client
 
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.spatial.AnhmProceduralMotion
 import com.lavender.client.spatial.AnimationClipResolver
 import com.lavender.client.spatial.AssetBudgetGuard
 import com.lavender.client.spatial.FrameWatchdog
+import com.lavender.client.spatial.HabitatArchetype
+import com.lavender.client.spatial.HabitatProfiles
 import com.lavender.client.spatial.HabitatZone
+import com.lavender.client.spatial.ParticleTransitionController
+import com.lavender.client.spatial.PresentationState
 import com.lavender.client.spatial.SpatialSceneController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,5 +120,48 @@ class SpatialSceneControllerTest {
         } finally {
             tmpOver.delete()
         }
+    }
+
+    @Test
+    fun particleTransitionChoreographyIsBoundedAndInterruptible() {
+        val pc = ParticleTransitionController()
+        assertEquals(PresentationState.HIDDEN, pc.state)
+        assertFalse(pc.isParticlesActive)
+
+        pc.onStageSummon(HabitatZone.PRESENCE)
+        assertEquals(PresentationState.SUMMONING, pc.state)
+        assertTrue(pc.isParticlesActive)
+        repeat(7) { pc.step(0.1f, disabledByContext = false) }
+        assertEquals(PresentationState.ASSEMBLED, pc.state)
+        assertFalse(pc.isParticlesActive)
+
+        pc.onZoneShift(HabitatZone.PRESENCE, HabitatZone.WORK)
+        assertEquals(PresentationState.DISSOLVING, pc.state)
+        pc.step(0.1f, disabledByContext = false)
+        pc.step(0.05f, disabledByContext = false)
+        assertEquals(PresentationState.TRANSFERRING, pc.state)
+
+        // Interrupt mid-transfer into degraded mode
+        pc.onDegraded()
+        assertEquals(PresentationState.DEGRADED, pc.state)
+        assertFalse(pc.isParticlesActive)
+    }
+
+    @Test
+    fun apkBudgetAndModularHabitatsAndProceduralMotionMatchContract() {
+        assertEquals(180L * 1024L * 1024L, AssetBudgetGuard.MAX_APK_BYTES)
+        assertEquals(15_000, AssetBudgetGuard.MAX_ACTIVE_HABITAT_TRIANGLES)
+
+        assertEquals(HabitatArchetype.RESIDENCE, HabitatProfiles.forAgent("AZ-001").archetype)
+        assertEquals(HabitatArchetype.EVIDENCE_LAB, HabitatProfiles.forAgent("AZ-005").archetype)
+        assertEquals(HabitatArchetype.MEMORY_ARCHIVE, HabitatProfiles.forAgent("AZ-006").archetype)
+        assertEquals(HabitatArchetype.ENGINEERING_WORKSHOP, HabitatProfiles.forAgent("AZ-023").archetype)
+        assertEquals(HabitatArchetype.SECURITY_CHAMBER, HabitatProfiles.forAgent("AZ-056").archetype)
+
+        val paused = AnhmProceduralMotion.sample(ANHMSCharacterState.SPEAKING, 1.2f, isPaused = true)
+        assertEquals(0f, paused.bobY)
+        assertEquals(0f, paused.yawRad)
+        val speaking = AnhmProceduralMotion.sample(ANHMSCharacterState.SPEAKING, 0.4f, isPaused = false)
+        assertTrue(speaking.bobY != 0f || speaking.yawRad != 0f)
     }
 }
