@@ -120,11 +120,8 @@ class MainActivity : ComponentActivity() {
                     agents = agents,
                     sentinelItems = sentinelItems,
                     pocoHost = pocoHost,
-                    bearerToken = bearerToken,
-                    onUpdatePairing = { host, token ->
-                        pocoHost = host
-                        bearerToken = token
-                        connectAndSync()
+                    onPairWithPin = { host, pin ->
+                        pairAndConnect(host, pin)
                     },
                     onSendCommand = { text -> dispatchCommand(text) },
                     onSearchAgents = { query -> refreshAgents(query) },
@@ -181,6 +178,22 @@ class MainActivity : ComponentActivity() {
 
     private fun stampNow(): String =
         SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+
+    private fun pairAndConnect(host: String, pin: String) {
+        pocoHost = host
+        connectionError = null
+        ioExecutor.execute {
+            val res = meshClient.pairWithPin(host, pin)
+            runOnUiThread {
+                res.onSuccess { tok ->
+                    bearerToken = tok
+                    connectAndSync()
+                }.onFailure { err ->
+                    connectionError = err.message ?: "PIN pairing failed"
+                }
+            }
+        }
+    }
 
     private fun connectAndSync() {
         meshClient.connectWebSocket(

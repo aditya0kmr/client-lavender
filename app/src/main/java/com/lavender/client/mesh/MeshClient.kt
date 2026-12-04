@@ -92,6 +92,25 @@ class MeshClient(
         activeWs = null
     }
 
+    fun pairWithPin(hostInput: String, pin: String): Result<String> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        val cleanPin = pin.trim()
+        require(base.isNotEmpty() && cleanPin.length == 4) { "Host and 4-digit PIN required" }
+        val payload = JSONObject()
+            .put("pin", cleanPin)
+            .put("device_id", "redmi_lavender")
+            .toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/pair")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("Pair failed: HTTP ${resp.code}")
+            val root = JSONObject(resp.body?.string().orEmpty())
+            root.getString("token")
+        }
+    }
+
     fun fetchState(hostInput: String, bearerToken: String): Result<MeshEvent> = runCatching {
         val base = normalizeBaseUrl(hostInput)
         require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }

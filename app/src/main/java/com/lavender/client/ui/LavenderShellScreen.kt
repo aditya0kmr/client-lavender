@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
@@ -68,8 +70,7 @@ fun LavenderShellScreen(
     agents: List<AgentEntry>,
     sentinelItems: List<SentinelApprovalItem>,
     pocoHost: String,
-    bearerToken: String,
-    onUpdatePairing: (host: String, token: String) -> Unit,
+    onPairWithPin: (host: String, pin: String) -> Unit,
     onSendCommand: (String) -> Unit,
     onSearchAgents: (String) -> Unit,
     onDenySentinel: (String) -> Unit,
@@ -250,9 +251,8 @@ fun LavenderShellScreen(
                     onEmergencyPause = onEmergencyPause,
                 )
                 LavenderTab.PAIRING -> PairingPane(
-                    initialHost = pocoHost,
-                    initialToken = bearerToken,
-                    onSaveAndConnect = onUpdatePairing,
+                    initialHost = pocoHost.ifBlank { "http://127.0.0.1:8443" },
+                    onPairWithPin = onPairWithPin,
                 )
             }
         }
@@ -487,39 +487,41 @@ private fun SentinelViewerPane(
 @Composable
 private fun PairingPane(
     initialHost: String,
-    initialToken: String,
-    onSaveAndConnect: (host: String, token: String) -> Unit,
+    onPairWithPin: (host: String, pin: String) -> Unit,
 ) {
     var host by remember(initialHost) { mutableStateOf(initialHost) }
-    var token by remember(initialToken) { mutableStateOf(initialToken) }
+    var pin by remember { mutableStateOf("") }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("POCO M4 Pro 5G Pairing", color = LavenderPalette.AadyaChampagne, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(
-            "Enter your POCO Termux LAN host:port and ROLE_LAVENDER_CLIENT Bearer token (sent strictly via Authorization header).",
+            "Enter your POCO host:port and the 4-digit PIN generated on POCO (exchanged securely for a Bearer token).",
             color = LavenderPalette.TextSecondary,
             fontSize = 12.sp,
         )
         OutlinedTextField(
             value = host,
             onValueChange = { host = it },
-            label = { Text("POCO Host / IP:Port (e.g. 192.168.1.50:8080)") },
+            label = { Text("POCO Host / IP:Port") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = token,
-            onValueChange = { token = it },
-            label = { Text("Bearer Token") },
+            value = pin,
+            onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) pin = it },
+            label = { Text("4-Digit Pairing PIN") },
+            placeholder = { Text("e.g. 4829") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
-            onClick = { onSaveAndConnect(host.trim(), token.trim()) },
+            onClick = { onPairWithPin(host.trim(), pin.trim()) },
+            enabled = host.isNotBlank() && pin.length == 4,
             colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.VerifiedEmerald),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Connect MESH Stream", color = LavenderPalette.Stage, fontWeight = FontWeight.Bold)
+            Text("Pair & Connect MESH", color = LavenderPalette.Stage, fontWeight = FontWeight.Bold)
         }
     }
 }
