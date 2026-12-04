@@ -5,6 +5,7 @@ import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.spatial.AnhmProceduralMotion
 import com.lavender.client.spatial.AnimationClipResolver
 import com.lavender.client.spatial.AssetBudgetGuard
+import com.lavender.client.spatial.CameraOrbitController
 import com.lavender.client.spatial.FrameWatchdog
 import com.lavender.client.spatial.HabitatArchetype
 import com.lavender.client.spatial.HabitatProfiles
@@ -163,5 +164,29 @@ class SpatialSceneControllerTest {
         assertEquals(0f, paused.yawRad)
         val speaking = AnhmProceduralMotion.sample(ANHMSCharacterState.SPEAKING, 0.4f, isPaused = false)
         assertTrue(speaking.bobY != 0f || speaking.yawRad != 0f)
+    }
+
+    @Test
+    fun cameraOrbitClampsAndInterpolatesSmoothly() {
+        assertEquals(CameraOrbitController.MIN_ZOOM, CameraOrbitController.clampZoom(0.1f))
+        assertEquals(CameraOrbitController.MAX_ZOOM, CameraOrbitController.clampZoom(5.0f))
+        assertEquals(CameraOrbitController.MAX_YAW_RAD, CameraOrbitController.clampYaw(4.0f))
+        assertEquals(-CameraOrbitController.MAX_YAW_RAD, CameraOrbitController.clampYaw(-4.0f))
+        assertEquals(CameraOrbitController.MIN_PITCH_RAD, CameraOrbitController.clampPitch(-2.0f))
+        assertEquals(CameraOrbitController.MAX_PITCH_RAD, CameraOrbitController.clampPitch(2.0f))
+
+        val presencePose = CameraOrbitController.computeTargetPose(HabitatZone.PRESENCE, 1.0f, 0f, 0f)
+        val workPose = CameraOrbitController.computeTargetPose(HabitatZone.WORK, 1.0f, 0f, 0f)
+        assertTrue(presencePose.eyeX > workPose.eyeX)
+
+        val mid = CameraOrbitController.lerpPose(presencePose, workPose, dtSec = 0.033f)
+        assertTrue(mid.eyeX < presencePose.eyeX && mid.eyeX > workPose.eyeX)
+
+        var converged = presencePose
+        repeat(60) {
+            converged = CameraOrbitController.lerpPose(converged, workPose, dtSec = 0.033f)
+        }
+        assertEquals(workPose.eyeX, converged.eyeX, 0.01f)
+        assertEquals(workPose.eyeZ, converged.eyeZ, 0.01f)
     }
 }

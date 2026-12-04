@@ -583,3 +583,73 @@ object AnhmProceduralMotion {
         }
     }
 }
+
+data class CameraPose(
+    val eyeX: Float,
+    val eyeY: Float,
+    val eyeZ: Float,
+    val targetX: Float,
+    val targetY: Float,
+    val targetZ: Float,
+)
+
+object CameraOrbitController {
+    const val MIN_ZOOM = 0.65f
+    const val MAX_ZOOM = 1.55f
+    const val MAX_YAW_RAD = 1.35f
+    const val MIN_PITCH_RAD = -0.30f
+    const val MAX_PITCH_RAD = 0.50f
+
+    fun clampZoom(zoom: Float): Float = zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+    fun clampYaw(yawRad: Float): Float = yawRad.coerceIn(-MAX_YAW_RAD, MAX_YAW_RAD)
+    fun clampPitch(pitchRad: Float): Float = pitchRad.coerceIn(MIN_PITCH_RAD, MAX_PITCH_RAD)
+
+    fun computeTargetPose(
+        zone: HabitatZone,
+        zoom: Float,
+        yawOffsetRad: Float,
+        pitchOffsetRad: Float,
+    ): CameraPose {
+        val z = clampZoom(zoom)
+        val yaw = clampYaw(yawOffsetRad)
+        val pitch = clampPitch(pitchOffsetRad)
+
+        val tx = zone.target[0]
+        val ty = zone.target[1]
+        val tz = zone.target[2]
+
+        val dx = (zone.eye[0] - tx) * z
+        val dy = (zone.eye[1] - ty) * z
+        val dz = (zone.eye[2] - tz) * z
+
+        val cosY = kotlin.math.cos(yaw)
+        val sinY = kotlin.math.sin(yaw)
+        val rx = dx * cosY + dz * sinY
+        val rz = -dx * sinY + dz * cosY
+
+        val horiz = kotlin.math.sqrt(rx * rx + rz * rz).coerceAtLeast(0.01f)
+        val ry = (dy + horiz * kotlin.math.sin(pitch)).coerceAtLeast(-0.65f)
+
+        return CameraPose(
+            eyeX = tx + rx,
+            eyeY = ty + ry,
+            eyeZ = tz + rz,
+            targetX = tx,
+            targetY = ty,
+            targetZ = tz,
+        )
+    }
+
+    fun lerpPose(current: CameraPose, target: CameraPose, dtSec: Float, speed: Float = 7.5f): CameraPose {
+        val alpha = (1f - kotlin.math.exp(-speed * dtSec.coerceAtLeast(0f))).coerceIn(0f, 1f)
+        fun mix(a: Float, b: Float): Float = a + (b - a) * alpha
+        return CameraPose(
+            eyeX = mix(current.eyeX, target.eyeX),
+            eyeY = mix(current.eyeY, target.eyeY),
+            eyeZ = mix(current.eyeZ, target.eyeZ),
+            targetX = mix(current.targetX, target.targetX),
+            targetY = mix(current.targetY, target.targetY),
+            targetZ = mix(current.targetZ, target.targetZ),
+        )
+    }
+}

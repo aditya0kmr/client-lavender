@@ -8,6 +8,8 @@ import android.view.SurfaceView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -120,15 +125,24 @@ fun FilamentViewport(
     }
 
     var cameraZoom by remember { mutableFloatStateOf(1.0f) }
+    var cameraYawRad by remember { mutableFloatStateOf(0.0f) }
+    var cameraPitchRad by remember { mutableFloatStateOf(0.0f) }
 
-    holder.currentDirective = directive
-    holder.cameraZoom = cameraZoom
-    holder.setActiveAgent(activeAgentId)
-    holder.onMetrics = { newFps, newFrameMs ->
-        fps = newFps
-        frameMs = newFrameMs
+    LaunchedEffect(activeAgentId, holder) {
+        holder.setActiveAgent(activeAgentId)
     }
-    holder.onWatchdogFallback = onAutoFallbackTo2D
+
+    SideEffect {
+        holder.currentDirective = directive
+        holder.cameraZoom = cameraZoom
+        holder.cameraYawRad = cameraYawRad
+        holder.cameraPitchRad = cameraPitchRad
+        holder.onMetrics = { newFps, newFrameMs ->
+            fps = newFps
+            frameMs = newFrameMs
+        }
+        holder.onWatchdogFallback = onAutoFallbackTo2D
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -138,6 +152,22 @@ fun FilamentViewport(
                 .clip(RoundedCornerShape(14.dp))
                 .clipToBounds()
                 .background(LavenderPalette.Stage)
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        cameraZoom = CameraOrbitController.clampZoom(cameraZoom / zoom.coerceAtLeast(0.5f))
+                        cameraYawRad = CameraOrbitController.clampYaw(cameraYawRad - pan.x * 0.0055f)
+                        cameraPitchRad = CameraOrbitController.clampPitch(cameraPitchRad + pan.y * 0.0035f)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            cameraZoom = 1.0f
+                            cameraYawRad = 0.0f
+                            cameraPitchRad = 0.0f
+                        }
+                    )
+                }
         ) {
             AndroidView(
                 factory = { ctx ->
@@ -151,21 +181,14 @@ fun FilamentViewport(
             )
 
             if (showHud) {
-                ComposeSurface(
-                    color = LavenderPalette.Surface.copy(alpha = 0.85f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
+                TelemetryHudBadge(
+                    fps = fps,
+                    frameMs = frameMs,
+                    tierTag = activeTier.tag,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp),
-                ) {
-                    Text(
-                        text = "${"%.1f".format(fps)} FPS · ${"%.1f".format(frameMs)}ms · ${activeTier.tag}",
-                        color = LavenderPalette.TextSecondary,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
+                )
             }
 
             TextButton(
@@ -189,7 +212,7 @@ fun FilamentViewport(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { cameraZoom = (cameraZoom + delta).coerceIn(0.75f, 1.45f) },
+                            .clickable { cameraZoom = CameraOrbitController.clampZoom(cameraZoom + delta) },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Text(symbol, color = LavenderPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -234,6 +257,28 @@ fun FilamentViewport(
     }
 }
 
+@Composable
+private fun TelemetryHudBadge(
+    fps: Float,
+    frameMs: Float,
+    tierTag: String,
+    modifier: Modifier = Modifier,
+) {
+    ComposeSurface(
+        color = LavenderPalette.Surface.copy(alpha = 0.85f),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
+        modifier = modifier,
+    ) {
+        Text(
+            text = "${"%.1f".format(fps)} FPS · ${"%.1f".format(frameMs)}ms · $tierTag",
+            color = LavenderPalette.TextSecondary,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
 private class FilamentSceneHolder(private val context: Context) {
     // OpenGL ES 3.0+ for Redmi Note 7S (Adreno 512) driver stability
     private val engine: Engine = Engine.create(Engine.Backend.OPENGL)
@@ -267,11 +312,17 @@ private class FilamentSceneHolder(private val context: Context) {
     private var running = false
     private var destroyed = false
     private var lastRenderNs = 0L
+    private var lastMetricsReportNs = 0L
     private var animElapsedSec = 0f
+    private var currentCamPose: CameraPose = CameraOrbitController.computeTargetPose(
+        HabitatZone.PRESENCE, 1.0f, 0.0f, 0.0f
+    )
 
     var activeTier: AssetTier = AssetTier.RIGGED_PROTOTYPE_HUMANOID
         private set
     var cameraZoom: Float = 1.0f
+    var cameraYawRad: Float = 0.0f
+    var cameraPitchRad: Float = 0.0f
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -748,8 +799,11 @@ private class FilamentSceneHolder(private val context: Context) {
 
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000f
             lastFrameMs = elapsedMs
-            val instantFps = if (dtSec > 0f) (1f / dtSec).coerceAtMost(60f) else 30f
-            onMetrics?.invoke(instantFps, elapsedMs)
+            if (frameTimeNanos - lastMetricsReportNs >= 500_000_000L) {
+                lastMetricsReportNs = frameTimeNanos
+                val instantFps = if (dtSec > 0f) (1f / dtSec).coerceAtMost(60f) else 30f
+                onMetrics?.invoke(instantFps, elapsedMs)
+            }
 
             if (watchdog.recordFrame(elapsedMs, System.currentTimeMillis())) {
                 particles.onDegraded()
@@ -768,13 +822,20 @@ private class FilamentSceneHolder(private val context: Context) {
         }
         updateParticleMotes(dtSec, disabledByContext = d.isPaused || d.isDimmed || lastFrameMs > 50f)
 
-        val z = cameraZoom.toDouble()
-        val eyeX = d.zone.target[0] + (d.zone.eye[0] - d.zone.target[0]) * z
-        val eyeY = d.zone.target[1] + (d.zone.eye[1] - d.zone.target[1]) * z
-        val eyeZ = d.zone.target[2] + (d.zone.eye[2] - d.zone.target[2]) * z
+        val targetPose = CameraOrbitController.computeTargetPose(
+            zone = d.zone,
+            zoom = cameraZoom,
+            yawOffsetRad = cameraYawRad,
+            pitchOffsetRad = cameraPitchRad,
+        )
+        currentCamPose = CameraOrbitController.lerpPose(currentCamPose, targetPose, dtSec)
         camera.lookAt(
-            eyeX, eyeY, eyeZ,
-            d.zone.target[0].toDouble(), d.zone.target[1].toDouble(), d.zone.target[2].toDouble(),
+            currentCamPose.eyeX.toDouble(),
+            currentCamPose.eyeY.toDouble(),
+            currentCamPose.eyeZ.toDouble(),
+            currentCamPose.targetX.toDouble(),
+            currentCamPose.targetY.toDouble(),
+            currentCamPose.targetZ.toDouble(),
             0.0, 1.0, 0.0,
         )
         val li = engine.lightManager.getInstance(keyLightEntity)
