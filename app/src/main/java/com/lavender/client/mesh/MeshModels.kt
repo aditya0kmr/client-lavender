@@ -1,0 +1,165 @@
+package com.lavender.client.mesh
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+enum class MeshRuntimeState {
+    UNKNOWN,
+    STALE,
+    ROADMAP,
+    REGISTERED,
+    AVAILABLE,
+    QUEUED,
+    RUNNING,
+    WAITING_FOR_INPUT,
+    APPROVAL_REQUIRED,
+    VERIFYING,
+    COMPLETED,
+    FAILED,
+    BLOCKED,
+    DISCONNECTED;
+
+    companion object {
+        fun fromWire(raw: String?): MeshRuntimeState =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: UNKNOWN
+    }
+}
+
+enum class ANHMSCharacterState {
+    DORMANT,
+    IDLE,
+    ATTENTIVE,
+    THINKING,
+    WORKING,
+    SPEAKING,
+    AWAITING_USER,
+    GUARDED,
+    CELEBRATING,
+    RECOVERING,
+    OFFLINE;
+
+    companion object {
+        fun fromRuntime(state: MeshRuntimeState): ANHMSCharacterState = when (state) {
+            MeshRuntimeState.UNKNOWN, MeshRuntimeState.ROADMAP -> DORMANT
+            MeshRuntimeState.REGISTERED -> IDLE
+            MeshRuntimeState.AVAILABLE -> ATTENTIVE
+            MeshRuntimeState.QUEUED -> THINKING
+            MeshRuntimeState.RUNNING -> WORKING
+            MeshRuntimeState.VERIFYING -> SPEAKING
+            MeshRuntimeState.WAITING_FOR_INPUT -> AWAITING_USER
+            MeshRuntimeState.APPROVAL_REQUIRED, MeshRuntimeState.BLOCKED -> GUARDED
+            MeshRuntimeState.COMPLETED -> CELEBRATING
+            MeshRuntimeState.STALE, MeshRuntimeState.FAILED -> RECOVERING
+            MeshRuntimeState.DISCONNECTED -> OFFLINE
+        }
+
+        fun fromWire(raw: String?, fallbackRuntime: MeshRuntimeState): ANHMSCharacterState =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) }
+                ?: fromRuntime(fallbackRuntime)
+    }
+}
+
+data class MeshEvent(
+    val eventId: String,
+    val seq: Long,
+    val state: MeshRuntimeState,
+    val anhmsState: ANHMSCharacterState,
+    val agentId: String,
+    val correlationId: String,
+    val timestampSec: Double,
+    val summary: String,
+)
+
+data class AgentEntry(
+    val agentId: String,
+    val name: String,
+    val role: String,
+    val surface: String,
+    val riskTier: String,
+    val lifecycle: String,
+)
+
+data class SentinelApprovalItem(
+    val requestId: String,
+    val action: String,
+    val target: String,
+    val riskTier: String,
+    val summary: String,
+)
+
+data class ConversationLine(
+    val id: String = UUID.randomUUID().toString(),
+    val speaker: String,
+    val text: String,
+    val stateTag: String,
+)
+
+object MeshJsonParser {
+    fun parseMeshEvent(jsonStr: String): MeshEvent {
+        val obj = JSONObject(jsonStr)
+        val rt = MeshRuntimeState.fromWire(obj.optString("state", "UNKNOWN"))
+        val anhms = ANHMSCharacterState.fromWire(obj.optString("anhms_state", ""), rt)
+        val payload = obj.optJSONObject("payload") ?: JSONObject()
+        val summary = payload.optString("action", "")
+            .ifBlank { payload.optString("status", "") }
+            .ifBlank { rt.name }
+        return MeshEvent(
+            eventId = obj.optString("event_id", UUID.randomUUID().toString()),
+            seq = obj.optLong("seq", 0L),
+            state = rt,
+            anhmsState = anhms,
+            agentId = obj.optString("agent_id", "AZ-001"),
+            correlationId = obj.optString("correlation_id", ""),
+            timestampSec = obj.optDouble("timestamp", 0.0),
+            summary = summary,
+        )
+    }
+
+    fun parseAgentsResponse(jsonStr: String): List<AgentEntry> {
+        val obj = JSONObject(jsonStr)
+        val arr = obj.optJSONArray("agents") ?: JSONArray()
+        val out = ArrayList<AgentEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            val id = item.optString("agent_id", "")
+            val lifecycle = if (id in setOf("AZ-001", "AZ-004", "AZ-009", "AZ-033", "AZ-034", "AZ-039", "AZ-049", "AZ-056", "AZ-106", "AZ-110", "AZ-111")) {
+                "AVAILABLE"
+            } else {
+                item.optString("lifecycle", "REGISTERED")
+            }
+            out.add(
+                AgentEntry(
+                    agentId = id,
+                    name = item.optString("name", ""),
+                    role = item.optString("role", ""),
+                    surface = item.optString("surface", "poco"),
+                    riskTier = item.optString("risk_tier", "R1"),
+                    lifecycle = lifecycle,
+                )
+            )
+        }
+        return out
+    }
+
+    fun parseSentinelPending(jsonStr: String): List<SentinelApprovalItem> {
+        val obj = JSONObject(jsonStr)
+        val arr = obj.optJSONArray("pending") ?: obj.optJSONArray("requests") ?: JSONArray()
+        val out = ArrayList<SentinelApprovalItem>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                SentinelApprovalItem(
+                    requestId = item.optString("id", item.optString("request_id", "")),
+                    action = item.optString("action_type", item.optString("action", "RESTRICTED_ACTION")),
+                    target = item.optString("target", "POCO Core"),
+                    riskTier = item.optString("risk_level", item.optString("risk_tier", "R4")),
+                    summary = item.optString("action_class", "Requires POCO Operator Confirmation"),
+                )
+            )
+        }
+        return out
+    }
+
+    fun isMonotonicAdvance(lastSeq: Long, incomingSeq: Long): Boolean = incomingSeq > lastSeq
+}

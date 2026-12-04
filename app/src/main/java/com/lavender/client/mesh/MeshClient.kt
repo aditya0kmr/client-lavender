@@ -1,0 +1,150 @@
+package com.lavender.client.mesh
+
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONObject
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+class MeshClient(
+    private val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .pingInterval(15, TimeUnit.SECONDS)
+        .build()
+) {
+    private var activeWs: WebSocket? = null
+
+    private fun normalizeBaseUrl(hostInput: String): String {
+        val trimmed = hostInput.trim().trimEnd('/')
+        if (trimmed.isEmpty()) return ""
+        return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "http://$trimmed"
+    }
+
+    private fun toWsUrl(baseUrl: String): String =
+        baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/ws/mesh"
+
+    fun connectWebSocket(
+        hostInput: String,
+        bearerToken: String,
+        onEvent: (MeshEvent) -> Unit,
+        onStateChange: (MeshRuntimeState, String?) -> Unit,
+    ) {
+        disconnect()
+        val base = normalizeBaseUrl(hostInput)
+        if (base.isEmpty() || bearerToken.isBlank()) {
+            onStateChange(MeshRuntimeState.DISCONNECTED, "Configure POCO host and Bearer token")
+            return
+        }
+        // Strictly Authorization: Bearer header — never ?token= query parameter
+        val req = Request.Builder()
+            .url(toWsUrl(base))
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .build()
+
+        activeWs = http.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                onStateChange(MeshRuntimeState.AVAILABLE, null)
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                runCatching {
+                    val obj = JSONObject(text)
+                    if (obj.optString("type") == "mesh_event") {
+                        onEvent(MeshJsonParser.parseMeshEvent(text))
+                    }
+                }
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                onStateChange(MeshRuntimeState.DISCONNECTED, t.message ?: "Connection lost")
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                onStateChange(MeshRuntimeState.DISCONNECTED, reason.ifBlank { "Closed ($code)" })
+            }
+        })
+    }
+
+    fun disconnect() {
+        activeWs?.close(1000, "Client closed")
+        activeWs = null
+    }
+
+    fun fetchState(hostInput: String, bearerToken: String): Result<MeshEvent> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/state")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseMeshEvent(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun fetchAgents(hostInput: String, bearerToken: String, query: String = ""): Result<List<AgentEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val qEncoded = java.net.URLEncoder.encode(query, "UTF-8")
+        val req = Request.Builder()
+            .url("$base/api/mesh/agents?q=$qEncoded")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseAgentsResponse(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun fetchSentinelPending(hostInput: String, bearerToken: String): Result<List<SentinelApprovalItem>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/sentinel/pending")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseSentinelPending(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun sendCommand(
+        hostInput: String,
+        bearerToken: String,
+        action: String,
+        agentId: String = "AZ-001",
+        state: MeshRuntimeState = MeshRuntimeState.QUEUED,
+        commandId: String = UUID.randomUUID().toString(),
+    ): Result<MeshEvent> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val payload = JSONObject()
+            .put("command_id", commandId)
+            .put("action", action)
+            .put("agent_id", agentId)
+            .put("state", state.name)
+            .put("risk_tier", "R1")
+            .toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/command")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val root = JSONObject(resp.body?.string().orEmpty())
+            MeshJsonParser.parseMeshEvent(root.getJSONObject("event").toString())
+        }
+    }
+}

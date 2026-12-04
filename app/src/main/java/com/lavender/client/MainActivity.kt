@@ -1,0 +1,181 @@
+package com.lavender.client
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.mesh.AgentEntry
+import com.lavender.client.mesh.ConversationLine
+import com.lavender.client.mesh.MeshClient
+import com.lavender.client.mesh.MeshJsonParser
+import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.mesh.SentinelApprovalItem
+import com.lavender.client.spatial.FilamentViewport
+import com.lavender.client.ui.LavenderShellScreen
+import com.lavender.client.ui.LavenderTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+
+class MainActivity : ComponentActivity() {
+    private val meshClient = MeshClient()
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    private var runtimeState by mutableStateOf(MeshRuntimeState.DISCONNECTED)
+    private var anhmsState by mutableStateOf(ANHMSCharacterState.OFFLINE)
+    private var lastSeq by mutableLongStateOf(0L)
+    private var lastVerifiedAt by mutableStateOf("Never")
+    private var connectionError by mutableStateOf<String?>(null)
+    private var is3dModeEnabled by mutableStateOf(false)
+    private var pocoHost by mutableStateOf("")
+    private var bearerToken by mutableStateOf("")
+
+    private val conversation = mutableStateListOf(
+        ConversationLine(
+            speaker = "AADYA (AZ-001)",
+            text = "2D Safe Shell active. Pair with POCO M4 Pro 5G in the Pairing tab to stream live MESH events.",
+            stateTag = "IDLE",
+        )
+    )
+    private val agents = mutableStateListOf<AgentEntry>()
+    private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            LavenderTheme {
+                LavenderShellScreen(
+                    runtimeState = runtimeState,
+                    anhmsState = anhmsState,
+                    lastSeq = lastSeq,
+                    lastVerifiedAt = lastVerifiedAt,
+                    connectionError = connectionError,
+                    is3dModeEnabled = is3dModeEnabled,
+                    onToggle3dMode = { is3dModeEnabled = !is3dModeEnabled },
+                    conversation = conversation,
+                    agents = agents,
+                    sentinelItems = sentinelItems,
+                    pocoHost = pocoHost,
+                    bearerToken = bearerToken,
+                    onUpdatePairing = { host, token ->
+                        pocoHost = host
+                        bearerToken = token
+                        connectAndSync()
+                    },
+                    onSendCommand = { text -> dispatchCommand(text) },
+                    onSearchAgents = { query -> refreshAgents(query) },
+                    onDenySentinel = { reqId ->
+                        dispatchCommand("sentinel_deny:$reqId")
+                    },
+                    onEmergencyPause = {
+                        dispatchCommand("emergency_pause")
+                    },
+                    spatialViewportSlot = {
+                        FilamentViewport(
+                            runtimeState = runtimeState,
+                            anhmsState = anhmsState,
+                            onAutoFallbackTo2D = { reason ->
+                                is3dModeEnabled = false
+                                connectionError = reason
+                            },
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    private fun stampNow(): String =
+        SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+
+    private fun connectAndSync() {
+        meshClient.connectWebSocket(
+            hostInput = pocoHost,
+            bearerToken = bearerToken,
+            onEvent = { evt ->
+                runOnUiThread {
+                    if (MeshJsonParser.isMonotonicAdvance(lastSeq, evt.seq)) {
+                        lastSeq = evt.seq
+                        runtimeState = evt.state
+                        anhmsState = evt.anhmsState
+                        lastVerifiedAt = stampNow()
+                        connectionError = null
+                        conversation.add(
+                            0,
+                            ConversationLine(
+                                speaker = evt.agentId,
+                                text = evt.summary,
+                                stateTag = "${evt.state.name}/${evt.anhmsState.name}",
+                            )
+                        )
+                    }
+                }
+            },
+            onStateChange = { state, err ->
+                runOnUiThread {
+                    runtimeState = state
+                    anhmsState = ANHMSCharacterState.fromRuntime(state)
+                    connectionError = err
+                }
+            },
+        )
+        refreshAgents("")
+        refreshSentinel()
+    }
+
+    private fun dispatchCommand(text: String) {
+        ioExecutor.execute {
+            val res = meshClient.sendCommand(pocoHost, bearerToken, action = text)
+            runOnUiThread {
+                res.onSuccess { evt ->
+                    if (MeshJsonParser.isMonotonicAdvance(lastSeq, evt.seq)) {
+                        lastSeq = evt.seq
+                        runtimeState = evt.state
+                        anhmsState = evt.anhmsState
+                        lastVerifiedAt = stampNow()
+                    }
+                }.onFailure { err ->
+                    connectionError = err.message
+                }
+            }
+        }
+    }
+
+    private fun refreshAgents(query: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchAgents(pocoHost, bearerToken, query)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    agents.clear()
+                    agents.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun refreshSentinel() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchSentinelPending(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    sentinelItems.clear()
+                    sentinelItems.addAll(list)
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        meshClient.disconnect()
+        ioExecutor.shutdownNow()
+    }
+}

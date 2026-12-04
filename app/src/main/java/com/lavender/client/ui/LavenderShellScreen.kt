@@ -1,0 +1,430 @@
+package com.lavender.client.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.mesh.AgentEntry
+import com.lavender.client.mesh.ConversationLine
+import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.mesh.SentinelApprovalItem
+
+enum class LavenderTab(val label: String) {
+    AADYA("AADYA"),
+    AGENTS("Agents (111)"),
+    SENTINEL("SENTINEL"),
+    PAIRING("Pairing"),
+}
+
+@Composable
+fun LavenderShellScreen(
+    runtimeState: MeshRuntimeState,
+    anhmsState: ANHMSCharacterState,
+    lastSeq: Long,
+    lastVerifiedAt: String,
+    connectionError: String?,
+    is3dModeEnabled: Boolean,
+    onToggle3dMode: () -> Unit,
+    conversation: List<ConversationLine>,
+    agents: List<AgentEntry>,
+    sentinelItems: List<SentinelApprovalItem>,
+    pocoHost: String,
+    bearerToken: String,
+    onUpdatePairing: (host: String, token: String) -> Unit,
+    onSendCommand: (String) -> Unit,
+    onSearchAgents: (String) -> Unit,
+    onDenySentinel: (String) -> Unit,
+    onEmergencyPause: () -> Unit,
+    spatialViewportSlot: @Composable () -> Unit = {
+        Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
+    },
+) {
+    var activeTab by remember { mutableStateOf(LavenderTab.AADYA) }
+    var commandText by remember { mutableStateOf("") }
+
+    Scaffold(
+        containerColor = LavenderPalette.Stage,
+        topBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(LavenderPalette.Surface)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "LAVENDER // AADYA",
+                        color = LavenderPalette.AadyaChampagne,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    )
+                    Text(
+                        text = "${runtimeState.name} · ${anhmsState.name} · seq#$lastSeq",
+                        color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
+                            LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE || connectionError != null) {
+                    Text(
+                        text = "Stale/Offline (${connectionError ?: "Not connected"}) · Last verified: $lastVerifiedAt",
+                        color = LavenderPalette.SentinelCrimson,
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+        },
+        bottomBar = {
+            Column(modifier = Modifier.background(LavenderPalette.Surface)) {
+                if (activeTab == LavenderTab.AADYA) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = commandText,
+                            onValueChange = { commandText = it },
+                            placeholder = { Text("Command AADYA (idempotent MESH)…", fontSize = 13.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = {
+                                if (commandText.isNotBlank()) {
+                                    onSendCommand(commandText.trim())
+                                    commandText = ""
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.AadyaChampagne),
+                        ) {
+                            Text("Send", color = LavenderPalette.Stage, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                NavigationBar(containerColor = LavenderPalette.SurfaceElevated) {
+                    LavenderTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = activeTab == tab,
+                            onClick = { activeTab = tab },
+                            icon = {},
+                            label = {
+                                Text(
+                                    text = tab.label,
+                                    fontSize = 12.sp,
+                                    color = if (activeTab == tab) LavenderPalette.AadyaChampagne else LavenderPalette.TextSecondary,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(12.dp)
+        ) {
+            when (activeTab) {
+                LavenderTab.AADYA -> AadyaHomePane(
+                    runtimeState = runtimeState,
+                    anhmsState = anhmsState,
+                    is3dModeEnabled = is3dModeEnabled,
+                    onToggle3dMode = onToggle3dMode,
+                    conversation = conversation,
+                    spatialViewportSlot = spatialViewportSlot,
+                )
+                LavenderTab.AGENTS -> AgentDirectoryPane(
+                    agents = agents,
+                    onSearchAgents = onSearchAgents,
+                )
+                LavenderTab.SENTINEL -> SentinelViewerPane(
+                    items = sentinelItems,
+                    onDeny = onDenySentinel,
+                    onEmergencyPause = onEmergencyPause,
+                )
+                LavenderTab.PAIRING -> PairingPane(
+                    initialHost = pocoHost,
+                    initialToken = bearerToken,
+                    onSaveAndConnect = onUpdatePairing,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Default2DStageCard(runtimeState: MeshRuntimeState, anhmsState: ANHMSCharacterState) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(170.dp),
+        colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
+        border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "AADYA (AZ-001) — 2D Safe Shell",
+                color = LavenderPalette.AadyaChampagne,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Character State: ${anhmsState.name}  |  MESH: ${runtimeState.name}",
+                color = LavenderPalette.TextSecondary,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AadyaHomePane(
+    runtimeState: MeshRuntimeState,
+    anhmsState: ANHMSCharacterState,
+    is3dModeEnabled: Boolean,
+    onToggle3dMode: () -> Unit,
+    conversation: List<ConversationLine>,
+    spatialViewportSlot: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Central Intelligence Residence", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+            TextButton(onClick = onToggle3dMode) {
+                Text(
+                    text = if (is3dModeEnabled) "Switch to 2D Safe" else "Enable 3D Stage",
+                    color = LavenderPalette.AadyaChampagne,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+
+        if (is3dModeEnabled) {
+            spatialViewportSlot()
+        } else {
+            Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(conversation, key = { it.id }) { line ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("${line.speaker} · ${line.stateTag}", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(line.text, color = LavenderPalette.TextPrimary, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgentDirectoryPane(
+    agents: List<AgentEntry>,
+    onSearchAgents: (String) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var activeOnly by remember { mutableStateOf(false) }
+    val filtered = remember(agents, query, activeOnly) {
+        agents.filter { a ->
+            val matchesQuery = query.isBlank() ||
+                a.agentId.contains(query, ignoreCase = true) ||
+                a.name.contains(query, ignoreCase = true) ||
+                a.role.contains(query, ignoreCase = true)
+            val matchesLifecycle = !activeOnly || a.lifecycle == "AVAILABLE"
+            matchesQuery && matchesLifecycle
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = {
+                query = it
+                onSearchAgents(it)
+            },
+            placeholder = { Text("Search AZ-001..AZ-111 (e.g. EMPATH, SENTINEL)…") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilterChip(
+                selected = activeOnly,
+                onClick = { activeOnly = !activeOnly },
+                label = { Text("Active Only", fontSize = 12.sp) },
+            )
+            Text("Showing ${filtered.size} agents", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(filtered, key = { it.agentId }) { agent ->
+                Card(colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${agent.agentId} · ${agent.name}", color = LavenderPalette.AadyaChampagne, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${agent.lifecycle} · ${agent.riskTier}",
+                                color = if (agent.lifecycle == "AVAILABLE") LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(agent.role, color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SentinelViewerPane(
+    items: List<SentinelApprovalItem>,
+    onDeny: (String) -> Unit,
+    onEmergencyPause: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = LavenderPalette.SurfaceElevated),
+            border = BorderStroke(1.dp, LavenderPalette.SentinelCrimson),
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("SENTINEL (AZ-056) — Read-Only R4/R5 Viewer", color = LavenderPalette.SentinelCrimson, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "R4/R5 approvals require Argon2id + single-use nonce confirmation on POCO M4 Pro 5G only. Lavender can inspect, Deny, or Pause.",
+                    color = LavenderPalette.TextSecondary,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        Button(
+            onClick = onEmergencyPause,
+            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.SentinelCrimson),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("EMERGENCY PAUSE ALL MISSIONS", color = LavenderPalette.TextPrimary, fontWeight = FontWeight.Bold)
+        }
+        if (items.isEmpty()) {
+            Text("No pending R4/R5 escalations.", color = LavenderPalette.TextSecondary, fontSize = 13.sp)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items, key = { it.requestId }) { item ->
+                    Card(colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface)) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text("${item.riskTier} · ${item.action}", color = LavenderPalette.SentinelCrimson, fontWeight = FontWeight.Bold)
+                            Text("Target: ${item.target}", color = LavenderPalette.TextPrimary, fontSize = 13.sp)
+                            Text(item.summary, color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { onDeny(item.requestId) },
+                                border = BorderStroke(1.dp, LavenderPalette.SentinelCrimson),
+                            ) {
+                                Text("Deny on Lavender", color = LavenderPalette.SentinelCrimson)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PairingPane(
+    initialHost: String,
+    initialToken: String,
+    onSaveAndConnect: (host: String, token: String) -> Unit,
+) {
+    var host by remember(initialHost) { mutableStateOf(initialHost) }
+    var token by remember(initialToken) { mutableStateOf(initialToken) }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("POCO M4 Pro 5G Pairing", color = LavenderPalette.AadyaChampagne, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(
+            "Enter your POCO Termux LAN host:port and ROLE_LAVENDER_CLIENT Bearer token (sent strictly via Authorization header).",
+            color = LavenderPalette.TextSecondary,
+            fontSize = 12.sp,
+        )
+        OutlinedTextField(
+            value = host,
+            onValueChange = { host = it },
+            label = { Text("POCO Host / IP:Port (e.g. 192.168.1.50:8080)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text("Bearer Token") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { onSaveAndConnect(host.trim(), token.trim()) },
+            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.VerifiedEmerald),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Connect MESH Stream", color = LavenderPalette.Stage, fontWeight = FontWeight.Bold)
+        }
+    }
+}
