@@ -36,11 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.SentinelApprovalItem
+import com.lavender.client.spatial.HabitatRepository
+import com.lavender.client.spatial.SpecialistPanelData
 
 enum class LavenderTab(val label: String) {
     AADYA("AADYA"),
@@ -68,6 +71,9 @@ fun LavenderShellScreen(
     onSearchAgents: (String) -> Unit,
     onDenySentinel: (String) -> Unit,
     onEmergencyPause: () -> Unit,
+    activeHabitatTitle: String = "Central Intelligence Residence",
+    specialistPanel: SpecialistPanelData? = null,
+    onSelectHabitatAgent: (String) -> Unit = {},
     spatialViewportSlot: @Composable () -> Unit = {
         Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
     },
@@ -172,12 +178,20 @@ fun LavenderShellScreen(
                     anhmsState = anhmsState,
                     is3dModeEnabled = is3dModeEnabled,
                     onToggle3dMode = onToggle3dMode,
+                    activeHabitatTitle = activeHabitatTitle,
+                    specialistPanel = specialistPanel,
                     conversation = conversation,
                     spatialViewportSlot = spatialViewportSlot,
                 )
                 LavenderTab.AGENTS -> AgentDirectoryPane(
                     agents = agents,
                     onSearchAgents = onSearchAgents,
+                    onSelectAgent = { aid ->
+                        if (aid in HabitatRepository.PILOT_IDS) {
+                            onSelectHabitatAgent(aid)
+                            activeTab = LavenderTab.AADYA
+                        }
+                    },
                 )
                 LavenderTab.SENTINEL -> SentinelViewerPane(
                     items = sentinelItems,
@@ -233,6 +247,8 @@ private fun AadyaHomePane(
     anhmsState: ANHMSCharacterState,
     is3dModeEnabled: Boolean,
     onToggle3dMode: () -> Unit,
+    activeHabitatTitle: String,
+    specialistPanel: SpecialistPanelData?,
     conversation: List<ConversationLine>,
     spatialViewportSlot: @Composable () -> Unit,
 ) {
@@ -242,7 +258,7 @@ private fun AadyaHomePane(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Central Intelligence Residence", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+            Text(activeHabitatTitle, color = LavenderPalette.TextSecondary, fontSize = 12.sp)
             TextButton(onClick = onToggle3dMode) {
                 Text(
                     text = if (is3dModeEnabled) "Switch to 2D Safe" else "Enable 3D Stage",
@@ -256,6 +272,29 @@ private fun AadyaHomePane(
             spatialViewportSlot()
         } else {
             Default2DStageCard(runtimeState = runtimeState, anhmsState = anhmsState)
+        }
+
+        if (specialistPanel != null) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = LavenderPalette.SurfaceElevated),
+                border = BorderStroke(1.dp, LavenderPalette.BorderMuted),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                    Text(
+                        "${specialistPanel.agentId} · ${specialistPanel.title} (${specialistPanel.status})",
+                        color = LavenderPalette.AadyaChampagne,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        specialistPanel.metrics.forEach { (k, v) ->
+                            Text("$k: $v", color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
         }
 
         LazyColumn(
@@ -282,6 +321,7 @@ private fun AadyaHomePane(
 private fun AgentDirectoryPane(
     agents: List<AgentEntry>,
     onSearchAgents: (String) -> Unit,
+    onSelectAgent: (String) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var activeOnly by remember { mutableStateOf(false) }
@@ -317,7 +357,11 @@ private fun AgentDirectoryPane(
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(filtered, key = { it.agentId }) { agent ->
-                Card(colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface)) {
+                val isPilot = agent.agentId in HabitatRepository.PILOT_IDS
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
+                    modifier = if (isPilot) Modifier.clickable { onSelectAgent(agent.agentId) } else Modifier,
+                ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("${agent.agentId} · ${agent.name}", color = LavenderPalette.AadyaChampagne, fontWeight = FontWeight.SemiBold)

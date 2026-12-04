@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-023",
+  "name": "FORGE",
+  "habitat_title": "Engineering Workshop",
+  "accent_hex": "#FFC56B",
+  "endpoint": "/api/mesh/forge/status",
+  "zones": {
+    "PRESENCE": { "label": "Bench", "summary": "Local repository & build status" },
+    "WORK": { "label": "Forge", "summary": "Sandboxed workflow & git workspace" },
+    "INFORMATION": { "label": "Commits", "summary": "Recent verified commit log" }
+  }
+}

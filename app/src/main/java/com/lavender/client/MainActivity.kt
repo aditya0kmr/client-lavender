@@ -16,6 +16,8 @@ import com.lavender.client.mesh.MeshJsonParser
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.spatial.FilamentViewport
+import com.lavender.client.spatial.HabitatRepository
+import com.lavender.client.spatial.SpecialistPanelData
 import com.lavender.client.ui.LavenderShellScreen
 import com.lavender.client.ui.LavenderTheme
 import java.text.SimpleDateFormat
@@ -35,6 +37,8 @@ class MainActivity : ComponentActivity() {
     private var is3dModeEnabled by mutableStateOf(false)
     private var pocoHost by mutableStateOf("")
     private var bearerToken by mutableStateOf("")
+    private var activeHabitatTitle by mutableStateOf("Central Intelligence Residence")
+    private var specialistPanel by mutableStateOf<SpecialistPanelData?>(null)
 
     private val conversation = mutableStateListOf(
         ConversationLine(
@@ -76,6 +80,9 @@ class MainActivity : ComponentActivity() {
                     onEmergencyPause = {
                         dispatchCommand("emergency_pause")
                     },
+                    activeHabitatTitle = activeHabitatTitle,
+                    specialistPanel = specialistPanel,
+                    onSelectHabitatAgent = { aid -> switchHabitat(aid) },
                     spatialViewportSlot = {
                         FilamentViewport(
                             runtimeState = runtimeState,
@@ -169,6 +176,22 @@ class MainActivity : ComponentActivity() {
                     sentinelItems.clear()
                     sentinelItems.addAll(list)
                 }
+            }
+        }
+    }
+
+    private fun switchHabitat(agentId: String) {
+        val manifest = HabitatRepository.loadManifest(this, agentId) ?: return
+        activeHabitatTitle = manifest.habitatTitle
+        if (pocoHost.isBlank() || bearerToken.isBlank()) {
+            specialistPanel = SpecialistPanelData(manifest.agentId, manifest.habitatTitle, "UNKNOWN", emptyList())
+            return
+        }
+        ioExecutor.execute {
+            val res = meshClient.fetchSpecialistPanel(pocoHost, bearerToken, manifest.agentId, manifest.habitatTitle, manifest.endpoint)
+            runOnUiThread {
+                res.onSuccess { specialistPanel = it }
+                    .onFailure { specialistPanel = SpecialistPanelData(manifest.agentId, manifest.habitatTitle, "UNKNOWN", emptyList()) }
             }
         }
     }

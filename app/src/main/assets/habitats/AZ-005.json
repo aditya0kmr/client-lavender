@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-005",
+  "name": "ANALYST",
+  "habitat_title": "Evidence Laboratory",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/analyst/evidence",
+  "zones": {
+    "PRESENCE": { "label": "Intake", "summary": "Case triage & source verification" },
+    "WORK": { "label": "Lab Bench", "summary": "Cross-examination & SHA-256 evidence ledger" },
+    "INFORMATION": { "label": "Findings", "summary": "Verified case & evidence counts" }
+  }
+}

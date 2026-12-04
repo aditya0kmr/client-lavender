@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-006",
+  "name": "ARCHIVIST",
+  "habitat_title": "Memory Archive",
+  "accent_hex": "#10B981",
+  "endpoint": "/api/mesh/archivist/search",
+  "zones": {
+    "PRESENCE": { "label": "Index", "summary": "SQLite FTS5 knowledge retention index" },
+    "WORK": { "label": "Recall", "summary": "Episodic memory query console" },
+    "INFORMATION": { "label": "Vault", "summary": "Recent verified memory entries" }
+  }
+}

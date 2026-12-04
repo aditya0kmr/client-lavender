@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-001",
+  "name": "AADYA",
+  "habitat_title": "Central Intelligence Residence",
+  "accent_hex": "#E6C27A",
+  "endpoint": "/api/mesh/state",
+  "zones": {
+    "PRESENCE": { "label": "Presence", "summary": "Sovereign Crown-0 conversational dais" },
+    "WORK": { "label": "Work", "summary": "Active mission & MESH orchestration console" },
+    "INFORMATION": { "label": "Info", "summary": "Live telemetry & verification monolith" }
+  }
+}

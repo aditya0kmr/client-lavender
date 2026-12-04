@@ -1,5 +1,7 @@
 package com.lavender.client.mesh
 
+import com.lavender.client.spatial.HabitatRepository
+import com.lavender.client.spatial.SpecialistPanelData
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -116,6 +118,26 @@ class MeshClient(
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
             MeshJsonParser.parseSentinelPending(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun fetchSpecialistPanel(
+        hostInput: String,
+        bearerToken: String,
+        agentId: String,
+        title: String,
+        endpoint: String,
+    ): Result<SpecialistPanelData> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base$endpoint")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            HabitatRepository.parseSpecialistPanel(agentId, title, resp.body?.string().orEmpty())
         }
     }
 
