@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
     private val backups = mutableStateListOf<BackupEntry>()
     private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
+    private var speechEnvelope by androidx.compose.runtime.mutableFloatStateOf(0f)
+    private var lastTelemetryWallMs by mutableStateOf(0L)
     private var isHandsFreeCall by mutableStateOf(false)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val handsFreeRearmRunnable = Runnable {
@@ -134,6 +136,9 @@ class MainActivity : ComponentActivity() {
             onOfflinePcmCaptured = { pcmBytes ->
                 dispatchOfflineVoicePtt(pcmBytes)
             },
+            onSpeechAmplitude = { amp ->
+                speechEnvelope = amp
+            },
         )
         val savedAuth = MeshAuthStore.load(this)
         if (savedAuth != null) {
@@ -152,6 +157,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             androidx.compose.runtime.LaunchedEffect(embodimentState.soundscape, embodimentState.quietMode) {
                 ambientPlayer.setSoundscape(embodimentState.soundscape, embodimentState.quietMode)
+            }
+            androidx.compose.runtime.LaunchedEffect(runtimeState) {
+                while (true) {
+                    kotlinx.coroutines.delay(2500L)
+                    if (lastTelemetryWallMs > 0L &&
+                        runtimeState in setOf(MeshRuntimeState.AVAILABLE, MeshRuntimeState.QUEUED, MeshRuntimeState.RUNNING, MeshRuntimeState.VERIFYING) &&
+                        (System.currentTimeMillis() - lastTelemetryWallMs) > 20_000L
+                    ) {
+                        runtimeState = MeshRuntimeState.STALE
+                    }
+                }
             }
             LavenderTheme {
                 LavenderShellScreen(
@@ -249,6 +265,7 @@ class MainActivity : ComponentActivity() {
                             bodyPreset = embodimentState.bodyPreset,
                             atmosphere = embodimentState.atmosphere,
                             moodLabel = embodimentState.moodLabel,
+                            speechEnvelope = speechEnvelope,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason
@@ -291,6 +308,7 @@ class MainActivity : ComponentActivity() {
                         runtimeState = evt.state
                         anhmsState = evt.anhmsState
                         lastVerifiedAt = stampNow()
+                        lastTelemetryWallMs = System.currentTimeMillis()
                         connectionError = null
                         conversation.add(
                             0,
@@ -317,6 +335,7 @@ class MainActivity : ComponentActivity() {
                     anhmsState = ANHMSCharacterState.fromRuntime(state)
                     connectionError = err
                     if (state == MeshRuntimeState.AVAILABLE) {
+                        lastTelemetryWallMs = System.currentTimeMillis()
                         flushOfflineQueue()
                     }
                 }

@@ -110,6 +110,7 @@ class VoiceLoopController(
     private val onTranscript: (String) -> Unit,
     private val onStatusMessage: (String) -> Unit,
     private val onOfflinePcmCaptured: (ByteArray) -> Unit = {},
+    private val onSpeechAmplitude: (Float) -> Unit = {},
 ) {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
@@ -297,6 +298,8 @@ class VoiceLoopController(
                 var offset = 0
                 while (isPlayingTrack.get() && offset < pcmData.size) {
                     val count = minOf(2048, pcmData.size - offset)
+                    val rms = VoiceActivityMath.computePcm16Rms(pcmData.copyOfRange(offset, offset + count), count)
+                    onSpeechAmplitude((rms / 4500.0).toFloat().coerceIn(0f, 1f))
                     val written = track.write(pcmData, offset, count)
                     if (written <= 0) break
                     offset += written
@@ -368,6 +371,7 @@ class VoiceLoopController(
         runCatching { audioTrack?.stop() }
         runCatching { audioTrack?.release() }
         audioTrack = null
+        onSpeechAmplitude(0f)
         onSpeakingChanged(false)
     }
 

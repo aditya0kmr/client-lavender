@@ -119,6 +119,8 @@ class MeshClient(
     @Volatile
     private var manualDisconnect: Boolean = false
     private var reconnectAttempt: Int = 0
+    @Volatile
+    private var lastSeenSeq: Long = 0L
     private val reconnectHandler = Handler(Looper.getMainLooper())
     private var pendingReconnect: Runnable? = null
 
@@ -154,8 +156,9 @@ class MeshClient(
             return
         }
         // Strictly Authorization: Bearer header — never ?token= query parameter
+        val wsUrl = toWsUrl(base) + if (lastSeenSeq > 0L) "?after_seq=$lastSeenSeq" else ""
         val req = Request.Builder()
-            .url(toWsUrl(base))
+            .url(wsUrl)
             .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
             .build()
 
@@ -169,7 +172,9 @@ class MeshClient(
                 runCatching {
                     val obj = JSONObject(text)
                     if (obj.optString("type") == "mesh_event") {
-                        onEvent(MeshJsonParser.parseMeshEvent(text))
+                        val evt = MeshJsonParser.parseMeshEvent(text)
+                        if (evt.seq > lastSeenSeq) lastSeenSeq = evt.seq
+                        onEvent(evt)
                     }
                 }
             }

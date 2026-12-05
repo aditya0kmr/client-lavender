@@ -84,6 +84,7 @@ fun FilamentViewport(
     bodyPreset: String = "original",
     atmosphere: String = "CLEAR",
     moodLabel: String = "CALM",
+    speechEnvelope: Float = 0f,
     onAutoFallbackTo2D: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -144,6 +145,7 @@ fun FilamentViewport(
         holder.bodyPreset = bodyPreset
         holder.atmosphere = atmosphere
         holder.moodLabel = moodLabel
+        holder.speechEnvelope = speechEnvelope
         holder.cameraZoom = cameraZoom
         holder.cameraYawRad = cameraYawRad
         holder.cameraPitchRad = cameraPitchRad
@@ -338,6 +340,7 @@ private class FilamentSceneHolder(private val context: Context) {
     var bodyPreset: String = "original"
     var atmosphere: String = "CLEAR"
     var moodLabel: String = "CALM"
+    var speechEnvelope: Float = 0f
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -933,6 +936,7 @@ private class FilamentSceneHolder(private val context: Context) {
         }
 
         val motion = AnhmProceduralMotion.sample(d.anhmsState, animElapsedSec, d.isPaused || reducedMotion)
+        val voicePulse = if (d.anhmsState == ANHMSCharacterState.SPEAKING && !reducedMotion) speechEnvelope * 0.014f else 0f
         val cosY = kotlin.math.cos(motion.yawRad)
         val sinY = kotlin.math.sin(motion.yawRad)
 
@@ -966,7 +970,7 @@ private class FilamentSceneHolder(private val context: Context) {
                         sx * cosY, 0f, -sz * sinY, 0f,
                         0f, sy, 0f, 0f,
                         sx * sinY, 0f, sz * cosY, 0f,
-                        0f, baseTranslateY + 0.16f + motion.bobY * 0.5f, 0.2f, 1f,
+                        0f, baseTranslateY + 0.16f + motion.bobY * 0.5f + voicePulse, 0.2f, 1f,
                     ),
                 )
             }

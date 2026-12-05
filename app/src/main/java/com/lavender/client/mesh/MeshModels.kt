@@ -69,6 +69,8 @@ data class MeshEvent(
     val correlationId: String,
     val timestampSec: Double,
     val summary: String,
+    val freshnessTtlMs: Long = 5000L,
+    val eventHash: String = "",
 )
 
 data class AgentEntry(
@@ -114,6 +116,8 @@ object MeshJsonParser {
             correlationId = obj.optString("correlation_id", ""),
             timestampSec = obj.optDouble("timestamp", 0.0),
             summary = summary,
+            freshnessTtlMs = obj.optLong("freshness_ttl_ms", 5000L),
+            eventHash = obj.optString("hash", ""),
         )
     }
 
