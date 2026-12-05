@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
                             anhmsState = anhmsState,
                             activeAgentId = activeAgentId,
                             reducedMotion = reducedMotion,
+                            environmentLighting = embodimentState.lighting,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason
@@ -250,7 +251,7 @@ class MainActivity : ComponentActivity() {
         refreshSentinel()
         refreshSpectra("")
         refreshMissions()
-        refreshEmbodiment()
+        patchEmbodiment(org.json.JSONObject().put("session_started", true))
     }
 
     private fun refreshEmbodiment() {

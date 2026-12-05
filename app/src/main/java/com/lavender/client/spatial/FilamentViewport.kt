@@ -80,6 +80,7 @@ fun FilamentViewport(
     anhmsState: ANHMSCharacterState,
     activeAgentId: String = "AZ-001",
     reducedMotion: Boolean = false,
+    environmentLighting: String = "NEUTRAL_WARM",
     onAutoFallbackTo2D: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -136,6 +137,7 @@ fun FilamentViewport(
     SideEffect {
         holder.currentDirective = directive
         holder.reducedMotion = reducedMotion
+        holder.environmentLighting = environmentLighting
         holder.cameraZoom = cameraZoom
         holder.cameraYawRad = cameraYawRad
         holder.cameraPitchRad = cameraPitchRad
@@ -326,6 +328,7 @@ private class FilamentSceneHolder(private val context: Context) {
     var cameraYawRad: Float = 0.0f
     var cameraPitchRad: Float = 0.0f
     var reducedMotion: Boolean = false
+    var environmentLighting: String = "NEUTRAL_WARM"
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -863,8 +866,22 @@ private class FilamentSceneHolder(private val context: Context) {
         val li = engine.lightManager.getInstance(keyLightEntity)
         if (li != 0) {
             val useProfileLight = !d.isDimmed && !d.approvalBannerVisible
-            val keyRgb = if (useProfileLight) currentHabitatProfile.keyColorRgb else d.accentRgb
-            val keyInt = if (useProfileLight) currentHabitatProfile.keyIntensity else d.lightIntensity
+            val keyRgb = if (useProfileLight) {
+                when (environmentLighting) {
+                    "DAYLIGHT_CRISP" -> floatArrayOf(0.92f, 0.97f, 1.0f)
+                    "AMBER_LOW" -> floatArrayOf(1.0f, 0.78f, 0.52f)
+                    "COOL_SLATE" -> floatArrayOf(0.80f, 0.94f, 0.92f)
+                    else -> currentHabitatProfile.keyColorRgb
+                }
+            } else d.accentRgb
+            val keyInt = if (useProfileLight) {
+                when (environmentLighting) {
+                    "DAYLIGHT_CRISP" -> 96_000f
+                    "AMBER_LOW" -> 62_000f
+                    "COOL_SLATE" -> 76_000f
+                    else -> currentHabitatProfile.keyIntensity
+                }
+            } else d.lightIntensity
             engine.lightManager.setIntensity(li, keyInt)
             engine.lightManager.setColor(li, keyRgb[0], keyRgb[1], keyRgb[2])
         }

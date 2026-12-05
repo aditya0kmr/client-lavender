@@ -120,6 +120,19 @@ fun LavenderShellScreen(
     var showEmbodimentDialog by remember { mutableStateOf(false) }
     var newMissionText by remember { mutableStateOf("") }
     var selectedAgentProfile by remember { mutableStateOf<AgentEntry?>(null) }
+    var callDurationSec by remember { mutableStateOf(0) }
+
+    LaunchedEffect(embodimentState.callStatus) {
+        if (embodimentState.callStatus == "IN_CALL" || embodimentState.callStatus == "MUTED") {
+            callDurationSec = 0
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                callDurationSec += 1
+            }
+        } else {
+            callDurationSec = 0
+        }
+    }
 
     LaunchedEffect(activeTab) {
         if (previousTab == LavenderTab.MEDIA && activeTab == LavenderTab.AADYA) {
@@ -221,20 +234,38 @@ fun LavenderShellScreen(
                                     Text("Call AADYA", color = LavenderPalette.Stage, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             } else {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            onCallAction(if (embodimentState.callStatus == "MUTED") "unmute" else "mute")
-                                        },
-                                    ) {
-                                        Text(
-                                            if (embodimentState.callStatus == "MUTED") "Resume" else "Mute",
-                                            color = LavenderPalette.AadyaChampagne,
-                                            fontSize = 11.sp,
-                                        )
-                                    }
-                                    OutlinedButton(onClick = { onCallAction("end") }) {
-                                        Text("End Call", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    val mins = callDurationSec / 60
+                                    val secs = callDurationSec % 60
+                                    Text(
+                                        text = if (embodimentState.callStatus == "RINGING") "RINGING"
+                                        else "%02d:%02d".format(mins, secs),
+                                        color = LavenderPalette.VerifiedEmerald,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    if (embodimentState.callStatus == "RINGING") {
+                                        OutlinedButton(onClick = { onCallAction("reject") }) {
+                                            Text("Decline", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = {
+                                                onCallAction(if (embodimentState.callStatus == "MUTED") "unmute" else "mute")
+                                            },
+                                        ) {
+                                            Text(
+                                                if (embodimentState.callStatus == "MUTED") "Resume" else "Mute",
+                                                color = LavenderPalette.AadyaChampagne,
+                                                fontSize = 11.sp,
+                                            )
+                                        }
+                                        OutlinedButton(onClick = { onCallAction("end") }) {
+                                            Text("End Call", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                                        }
                                     }
                                 }
                             }
