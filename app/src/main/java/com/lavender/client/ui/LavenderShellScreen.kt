@@ -55,6 +55,7 @@ import com.lavender.client.mesh.BackupEntry
 import com.lavender.client.mesh.CallHistoryEntry
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
+import com.lavender.client.mesh.MemoryEntry
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.MissionEntry
 import com.lavender.client.mesh.PersonalityState
@@ -93,6 +94,7 @@ fun LavenderShellScreen(
     scheduledComms: List<ScheduledCommEntry> = emptyList(),
     routines: List<RoutineEntry> = emptyList(),
     backups: List<BackupEntry> = emptyList(),
+    memories: List<MemoryEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
@@ -105,6 +107,8 @@ fun LavenderShellScreen(
     onRoutineAction: (org.json.JSONObject) -> Unit = {},
     onCreateBackup: () -> Unit = {},
     onRestoreBackup: (String, String) -> Unit = { _, _ -> },
+    onAddMemory: (String) -> Unit = {},
+    onDeleteMemory: (Long) -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
@@ -605,6 +609,7 @@ fun LavenderShellScreen(
 
     if (showMissionsDialog) {
         var newRoutineText by remember { mutableStateOf("") }
+        var newMemoryText by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showMissionsDialog = false },
             containerColor = LavenderPalette.SurfaceElevated,
@@ -754,6 +759,48 @@ fun LavenderShellScreen(
                         }
                         OutlinedButton(onClick = onCreateBackup) {
                             Text("Snapshot", color = LavenderPalette.VerifiedEmerald, fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("AADYA Memories (${memories.size})", color = LavenderPalette.AadyaChampagne, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = newMemoryText,
+                            onValueChange = { newMemoryText = it },
+                            placeholder = { Text("Remember fact…", fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = {
+                            if (newMemoryText.isNotBlank()) {
+                                onAddMemory(newMemoryText.trim())
+                                newMemoryText = ""
+                            }
+                        }) {
+                            Text("Save", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        }
+                    }
+                    memories.take(3).forEach { mem ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "[${mem.category}] ${mem.content}",
+                                color = LavenderPalette.TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { onDeleteMemory(mem.id) }) {
+                                Text("Del", color = LavenderPalette.SentinelCrimson, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
@@ -1256,6 +1303,7 @@ private fun AadyaHomePane(
     scheduledComms: List<ScheduledCommEntry> = emptyList(),
     routines: List<RoutineEntry> = emptyList(),
     backups: List<BackupEntry> = emptyList(),
+    memories: List<MemoryEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
@@ -1268,6 +1316,8 @@ private fun AadyaHomePane(
     onRoutineAction: (org.json.JSONObject) -> Unit = {},
     onCreateBackup: () -> Unit = {},
     onRestoreBackup: (String, String) -> Unit = { _, _ -> },
+    onAddMemory: (String) -> Unit = {},
+    onDeleteMemory: (Long) -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },

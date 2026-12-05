@@ -667,4 +667,46 @@ class MeshClient(
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
         }
     }
+
+    fun fetchMemories(hostInput: String, bearerToken: String, query: String = ""): Result<List<MemoryEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val qEnc = java.net.URLEncoder.encode(query, "UTF-8")
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/memories?q=$qEnc")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseMemories(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun addMemory(hostInput: String, bearerToken: String, content: String): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val payload = JSONObject().put("content", content).toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/memories")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
+
+    fun deleteMemory(hostInput: String, bearerToken: String, memoryId: Long): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/memories?id=$memoryId")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .delete()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
 }

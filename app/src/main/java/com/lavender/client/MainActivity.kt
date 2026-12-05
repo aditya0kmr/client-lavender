@@ -19,6 +19,7 @@ import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.BackupEntry
 import com.lavender.client.mesh.CallHistoryEntry
+import com.lavender.client.mesh.MemoryEntry
 import com.lavender.client.mesh.PersonalityState
 import com.lavender.client.mesh.RoutineEntry
 import com.lavender.client.mesh.ScheduledCommEntry
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private val scheduledComms = mutableStateListOf<ScheduledCommEntry>()
     private val routines = mutableStateListOf<RoutineEntry>()
     private val backups = mutableStateListOf<BackupEntry>()
+    private val memories = mutableStateListOf<MemoryEntry>()
     private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
     private var speechEnvelope by androidx.compose.runtime.mutableFloatStateOf(0f)
@@ -187,6 +189,7 @@ class MainActivity : ComponentActivity() {
                     scheduledComms = scheduledComms,
                     routines = routines,
                     backups = backups,
+                    memories = memories,
                     callHistory = callHistory,
                     deviceHealth = deviceHealth,
                     onCallAction = { act -> handleCallAction(act) },
@@ -205,6 +208,8 @@ class MainActivity : ComponentActivity() {
                     onRoutineAction = { body -> handleRoutineAction(body) },
                     onCreateBackup = { triggerBackup() },
                     onRestoreBackup = { fname, sha -> restoreLatestBackup(fname, sha) },
+                    onAddMemory = { txt -> addUserMemory(txt) },
+                    onDeleteMemory = { mid -> deleteUserMemory(mid) },
                     onRefreshCallHistory = { refreshCallHistory() },
                     onClearCallHistory = { clearCallHistory() },
                     onOpenSystemDialer = { num -> CellularCallAdapter.openSystemDialer(this, num) },
@@ -350,6 +355,7 @@ class MainActivity : ComponentActivity() {
         refreshSchedule()
         refreshRoutines()
         refreshBackups()
+        refreshMemories()
         refreshCallHistory()
     }
 
@@ -489,6 +495,41 @@ class MainActivity : ComponentActivity() {
                     refreshRoutines()
                     voiceCaption = "Snapshot restored ($filename)"
                 }.onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun refreshMemories() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchMemories(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    memories.clear()
+                    memories.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun addUserMemory(content: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank() || content.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.addMemory(pocoHost, bearerToken, content)
+            runOnUiThread {
+                res.onSuccess { refreshMemories() }
+                    .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun deleteUserMemory(id: Long) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.deleteMemory(pocoHost, bearerToken, id)
+            runOnUiThread {
+                res.onSuccess { refreshMemories() }
+                    .onFailure { err -> connectionError = err.message }
             }
         }
     }

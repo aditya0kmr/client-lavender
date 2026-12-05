@@ -279,6 +279,23 @@ object MeshJsonParser {
         return out
     }
 
+    fun parseMemories(jsonStr: String): List<MemoryEntry> {
+        val root = JSONObject(jsonStr)
+        val arr = root.optJSONArray("memories") ?: return emptyList()
+        val out = ArrayList<MemoryEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                MemoryEntry(
+                    id = item.optLong("id", 0L),
+                    category = item.optString("category", "user_memory"),
+                    content = item.optString("content", ""),
+                )
+            )
+        }
+        return out
+    }
+
     fun parseCallHistoryResponse(jsonStr: String): List<CallHistoryEntry> {
         val obj = JSONObject(jsonStr)
         val arr = obj.optJSONArray("history") ?: JSONArray()
@@ -436,4 +453,10 @@ data class BackupEntry(
     val filename: String,
     val sizeBytes: Long,
     val sha256: String,
+)
+
+data class MemoryEntry(
+    val id: Long,
+    val category: String,
+    val content: String,
 )
