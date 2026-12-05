@@ -342,7 +342,7 @@ private class FilamentSceneHolder(private val context: Context) {
         view.camera = camera
         renderer.clearOptions = Renderer.ClearOptions().apply {
             clear = true
-            clearColor = floatArrayOf(0.0021f, 0.0030f, 0.0060f, 1.0f) // Linear RGB for #070A12 obsidian-indigo void
+            clearColor = floatArrayOf(0.012f, 0.016f, 0.028f, 1.0f) // Rich obsidian-indigo studio backdrop
         }
 
         // 3-Point Architectural Lighting Rig (4200K Neutral-Warm Key + Soft Cool Rim + Dark Ambient IBL)
@@ -363,7 +363,7 @@ private class FilamentSceneHolder(private val context: Context) {
         scene.addEntity(rimLightEntity)
 
         val irradianceBands = floatArrayOf(
-            0.22f, 0.23f, 0.27f,
+            0.28f, 0.30f, 0.34f,
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f,
@@ -375,7 +375,7 @@ private class FilamentSceneHolder(private val context: Context) {
         )
         indirectLight = IndirectLight.Builder()
             .irradiance(3, irradianceBands)
-            .intensity(16_000f)
+            .intensity(26_000f)
             .build(engine)
         scene.indirectLight = indirectLight
 
@@ -874,6 +874,9 @@ private class FilamentSceneHolder(private val context: Context) {
                     "DAYLIGHT_CRISP" -> floatArrayOf(0.92f, 0.97f, 1.0f)
                     "AMBER_LOW" -> floatArrayOf(1.0f, 0.78f, 0.52f)
                     "COOL_SLATE" -> floatArrayOf(0.80f, 0.94f, 0.92f)
+                    "STARLIGHT_DEEP" -> floatArrayOf(0.76f, 0.80f, 1.0f)
+                    "NATURE_SOFT" -> floatArrayOf(0.84f, 0.98f, 0.86f)
+                    "WARM_STUDIO" -> floatArrayOf(1.0f, 0.86f, 0.90f)
                     else -> currentHabitatProfile.keyColorRgb
                 }
             } else d.accentRgb

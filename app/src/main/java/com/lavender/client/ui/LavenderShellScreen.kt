@@ -359,6 +359,13 @@ fun LavenderShellScreen(
                                 label = { Text(label, fontSize = 11.sp) },
                             )
                         }
+                        item {
+                            FilterChip(
+                                selected = false,
+                                onClick = { onUpdateEmbodiment(org.json.JSONObject().put("auto_adapt", true)) },
+                                label = { Text("Adapt Look", fontSize = 11.sp) },
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier
