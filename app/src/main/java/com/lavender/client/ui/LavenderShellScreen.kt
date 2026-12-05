@@ -555,6 +555,22 @@ fun LavenderShellScreen(
                         fontSize = 12.sp,
                     )
                     val ctx = androidx.compose.ui.platform.LocalContext.current
+                    var bgMeshEnabled by remember { mutableStateOf(com.lavender.client.mesh.MeshForegroundService.isRunning) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Always-On Background MESH", color = LavenderPalette.TextPrimary, fontSize = 13.sp)
+                        Switch(
+                            checked = bgMeshEnabled,
+                            onCheckedChange = { on ->
+                                bgMeshEnabled = on
+                                if (on) com.lavender.client.mesh.MeshForegroundService.start(ctx)
+                                else com.lavender.client.mesh.MeshForegroundService.stop(ctx)
+                            },
+                        )
+                    }
                     val queuedCount = com.lavender.client.mesh.OfflineCommandQueue.size(ctx)
                     Text(
                         "Offline Queue: $queuedCount pending",
@@ -1556,6 +1572,21 @@ private fun PairingPane(
             color = LavenderPalette.TextSecondary,
             fontSize = 12.sp,
         )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(
+                listOf(
+                    "USB ADB" to "http://127.0.0.1:8443",
+                    "Wi-Fi LAN" to "http://192.168.1.100:8443",
+                    "Hotspot" to "http://192.168.43.1:8443",
+                )
+            ) { (label, preset) ->
+                FilterChip(
+                    selected = host == preset,
+                    onClick = { host = preset },
+                    label = { Text(label, fontSize = 11.sp) },
+                )
+            }
+        }
         OutlinedTextField(
             value = host,
             onValueChange = { host = it },
