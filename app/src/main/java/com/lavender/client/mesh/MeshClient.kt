@@ -589,4 +589,18 @@ class MeshClient(
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
         }
     }
+
+    fun restoreBackup(hostInput: String, bearerToken: String, filename: String, sha256: String): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val payload = JSONObject().put("filename", filename).put("sha256", sha256).toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/backups/restore")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
 }

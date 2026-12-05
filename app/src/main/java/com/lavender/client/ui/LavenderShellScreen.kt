@@ -104,6 +104,7 @@ fun LavenderShellScreen(
     onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
     onRoutineAction: (org.json.JSONObject) -> Unit = {},
     onCreateBackup: () -> Unit = {},
+    onRestoreBackup: (String, String) -> Unit = { _, _ -> },
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
@@ -712,6 +713,11 @@ fun LavenderShellScreen(
                             fontSize = 11.sp,
                             modifier = Modifier.weight(1f),
                         )
+                        backups.firstOrNull()?.let { latest ->
+                            TextButton(onClick = { onRestoreBackup(latest.filename, latest.sha256) }) {
+                                Text("Restore", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                            }
+                        }
                         OutlinedButton(onClick = onCreateBackup) {
                             Text("Snapshot", color = LavenderPalette.VerifiedEmerald, fontSize = 11.sp)
                         }
@@ -1227,6 +1233,7 @@ private fun AadyaHomePane(
     onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
     onRoutineAction: (org.json.JSONObject) -> Unit = {},
     onCreateBackup: () -> Unit = {},
+    onRestoreBackup: (String, String) -> Unit = { _, _ -> },
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },

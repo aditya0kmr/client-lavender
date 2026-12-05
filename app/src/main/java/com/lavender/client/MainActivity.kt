@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
                     onScheduleComm = { kind, msg, delaySec -> scheduleProactiveComm(kind, msg, delaySec) },
                     onRoutineAction = { body -> handleRoutineAction(body) },
                     onCreateBackup = { triggerBackup() },
+                    onRestoreBackup = { fname, sha -> restoreLatestBackup(fname, sha) },
                     onRefreshCallHistory = { refreshCallHistory() },
                     onClearCallHistory = { clearCallHistory() },
                     onOpenSystemDialer = { num -> CellularCallAdapter.openSystemDialer(this, num) },
@@ -454,6 +455,21 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 res.onSuccess { refreshBackups() }
                     .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun restoreLatestBackup(filename: String, sha256: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.restoreBackup(pocoHost, bearerToken, filename, sha256)
+            runOnUiThread {
+                res.onSuccess {
+                    refreshEmbodiment()
+                    refreshPersonality()
+                    refreshRoutines()
+                    voiceCaption = "Snapshot restored ($filename)"
+                }.onFailure { err -> connectionError = err.message }
             }
         }
     }
