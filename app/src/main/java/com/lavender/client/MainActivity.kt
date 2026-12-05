@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.device.CallNotificationHelper
 import com.lavender.client.device.CellularCallAdapter
 import com.lavender.client.device.DeviceHealthPolicy
 import com.lavender.client.device.DeviceHealthSnapshot
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
             connectAndSync()
         }
         refreshDeviceHealth()
+        CallNotificationHelper.showQuickCallNotification(this)
         if (intent?.action == "com.lavender.client.ACTION_CALL_AADYA") {
             handleCallAction("start")
         }

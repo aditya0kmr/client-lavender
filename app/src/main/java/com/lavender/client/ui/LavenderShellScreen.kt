@@ -816,6 +816,16 @@ fun LavenderShellScreen(
                                 )
                             }
                         }
+                        Text("Wardrobe Autonomy", color = LavenderPalette.TextSecondary, fontSize = 10.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("AUTOMATIC", "SUGGESTED", "INDEPENDENT")) { level ->
+                                FilterChip(
+                                    selected = embodimentState.wardrobeAutonomy == level,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("wardrobe_autonomy", level)) },
+                                    label = { Text(level, fontSize = 10.sp) },
+                                )
+                            }
+                        }
                     }
                     item {
                         Text("Body Preset & Face Lock", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
@@ -853,16 +863,61 @@ fun LavenderShellScreen(
                                 )
                             }
                         }
+                        Text("Atmosphere & Soundscape", color = LavenderPalette.TextSecondary, fontSize = 10.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("CLEAR", "RAIN", "MIST", "AURORA", "STARFIELD")) { atm ->
+                                FilterChip(
+                                    selected = embodimentState.atmosphere == atm,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("atmosphere", atm)) },
+                                    label = { Text(atm, fontSize = 10.sp) },
+                                )
+                            }
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("NONE", "ROOM_AMBIENCE", "RAIN_AMBIENCE", "NATURE")) { snd ->
+                                FilterChip(
+                                    selected = embodimentState.soundscape == snd,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("soundscape", snd)) },
+                                    label = { Text(snd.replace("_", " "), fontSize = 10.sp) },
+                                )
+                            }
+                        }
+                        Text("Environment Autonomy", color = LavenderPalette.TextSecondary, fontSize = 10.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("REACTIVE", "PROACTIVE", "CREATIVE")) { ea ->
+                                FilterChip(
+                                    selected = embodimentState.environmentAutonomy == ea,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("environment_autonomy", ea)) },
+                                    label = { Text(ea, fontSize = 10.sp) },
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Lock Environment", color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                            Switch(
+                                checked = embodimentState.environmentLocked,
+                                onCheckedChange = { locked ->
+                                    onUpdateEmbodiment(org.json.JSONObject().put("environment_locked", locked))
+                                },
+                            )
+                        }
                     }
                     item {
                         Text("Calling & Availability Control Panel", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         val toggles = listOf(
                             Triple("User can call AADYA", "user_can_call", embodimentState.userCanCall),
                             Triple("AADYA proactive calls", "aadya_can_initiate", embodimentState.aadyaCanInitiate),
+                            Triple("Casual proactive calls", "casual_proactive_calls", embodimentState.casualProactiveCalls),
                             Triple("Reminder calls", "reminder_calls", embodimentState.reminderCalls),
                             Triple("Project update calls", "project_update_calls", embodimentState.projectUpdateCalls),
+                            Triple("Scheduled check-ins", "scheduled_checkins", embodimentState.scheduledCheckins),
                             Triple("Voice notifications", "voice_notifications", embodimentState.voiceNotifications),
                             Triple("Quiet mode", "quiet_mode", embodimentState.quietMode),
+                            Triple("Quiet hours (${embodimentState.quietHoursStart}:00-${embodimentState.quietHoursEnd}:00)", "quiet_hours_enabled", embodimentState.quietHoursEnabled),
                         )
                         toggles.forEach { (label, key, value) ->
                             Row(
