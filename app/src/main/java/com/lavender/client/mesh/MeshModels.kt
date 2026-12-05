@@ -228,6 +228,42 @@ object MeshJsonParser {
         )
     }
 
+    fun parseRoutines(jsonStr: String): List<RoutineEntry> {
+        val root = JSONObject(jsonStr)
+        val arr = root.optJSONArray("routines") ?: return emptyList()
+        val out = ArrayList<RoutineEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                RoutineEntry(
+                    id = item.optLong("id", 0L),
+                    title = item.optString("title", ""),
+                    kind = item.optString("kind", "REMINDER"),
+                    intervalMinutes = item.optInt("interval_minutes", 60),
+                    enabled = item.optBoolean("enabled", true),
+                )
+            )
+        }
+        return out
+    }
+
+    fun parseBackups(jsonStr: String): List<BackupEntry> {
+        val root = JSONObject(jsonStr)
+        val arr = root.optJSONArray("backups") ?: return emptyList()
+        val out = ArrayList<BackupEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                BackupEntry(
+                    filename = item.optString("filename", ""),
+                    sizeBytes = item.optLong("size_bytes", 0L),
+                    sha256 = item.optString("sha256", ""),
+                )
+            )
+        }
+        return out
+    }
+
     fun parseCallHistoryResponse(jsonStr: String): List<CallHistoryEntry> {
         val obj = JSONObject(jsonStr)
         val arr = obj.optJSONArray("history") ?: JSONArray()
@@ -360,4 +396,18 @@ data class AadyaEmbodimentState(
     val quietMode: Boolean = false,
     val outfitOptions: List<String> = listOf("Basalt Tailored Blazer", "Warm Slate Lounge", "Crisp Studio Coat", "Minimal Evening Charcoal"),
     val environmentOptions: List<String> = listOf("Central Residence", "Studio Daylight", "Evening Amber Lounge", "Deep Focus Study"),
+)
+
+data class RoutineEntry(
+    val id: Long,
+    val title: String,
+    val kind: String,
+    val intervalMinutes: Int,
+    val enabled: Boolean,
+)
+
+data class BackupEntry(
+    val filename: String,
+    val sizeBytes: Long,
+    val sha256: String,
 )

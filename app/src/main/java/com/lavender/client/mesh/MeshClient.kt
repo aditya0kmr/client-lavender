@@ -435,4 +435,58 @@ class MeshClient(
             out
         }
     }
+
+    fun fetchRoutines(hostInput: String, bearerToken: String): Result<List<RoutineEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/routines")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseRoutines(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun postRoutine(hostInput: String, bearerToken: String, body: JSONObject): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/routines")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
+
+    fun fetchBackups(hostInput: String, bearerToken: String): Result<List<BackupEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/backups")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseBackups(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun createBackup(hostInput: String, bearerToken: String): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/backups")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post("{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
 }

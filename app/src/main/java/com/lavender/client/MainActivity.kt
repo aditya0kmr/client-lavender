@@ -16,8 +16,10 @@ import com.lavender.client.device.DeviceHealthPolicy
 import com.lavender.client.device.DeviceHealthSnapshot
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
+import com.lavender.client.mesh.BackupEntry
 import com.lavender.client.mesh.CallHistoryEntry
 import com.lavender.client.mesh.PersonalityState
+import com.lavender.client.mesh.RoutineEntry
 import com.lavender.client.mesh.ScheduledCommEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshAuthStore
@@ -80,6 +82,8 @@ class MainActivity : ComponentActivity() {
     private var embodimentState by mutableStateOf(AadyaEmbodimentState())
     private var personalityState by mutableStateOf(PersonalityState())
     private val scheduledComms = mutableStateListOf<ScheduledCommEntry>()
+    private val routines = mutableStateListOf<RoutineEntry>()
+    private val backups = mutableStateListOf<BackupEntry>()
     private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
 
@@ -146,6 +150,8 @@ class MainActivity : ComponentActivity() {
                     embodimentState = embodimentState,
                     personalityState = personalityState,
                     scheduledComms = scheduledComms,
+                    routines = routines,
+                    backups = backups,
                     callHistory = callHistory,
                     deviceHealth = deviceHealth,
                     onCallAction = { act -> handleCallAction(act) },
@@ -153,6 +159,8 @@ class MainActivity : ComponentActivity() {
                     onUpdatePersonality = { body -> evolveOrRollbackPersonality(body) },
                     onRefreshSchedule = { refreshSchedule() },
                     onScheduleComm = { kind, msg, delaySec -> scheduleProactiveComm(kind, msg, delaySec) },
+                    onRoutineAction = { body -> handleRoutineAction(body) },
+                    onCreateBackup = { triggerBackup() },
                     onRefreshCallHistory = { refreshCallHistory() },
                     onClearCallHistory = { clearCallHistory() },
                     onOpenSystemDialer = { num -> CellularCallAdapter.openSystemDialer(this, num) },
@@ -280,6 +288,8 @@ class MainActivity : ComponentActivity() {
         patchEmbodiment(org.json.JSONObject().put("session_started", true))
         refreshPersonality()
         refreshSchedule()
+        refreshRoutines()
+        refreshBackups()
         refreshCallHistory()
     }
 
@@ -355,6 +365,54 @@ class MainActivity : ComponentActivity() {
             val res = meshClient.scheduleComm(pocoHost, bearerToken, kind, message, delaySec)
             runOnUiThread {
                 res.onSuccess { refreshSchedule() }
+                    .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun refreshRoutines() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchRoutines(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    routines.clear()
+                    routines.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun handleRoutineAction(body: org.json.JSONObject) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.postRoutine(pocoHost, bearerToken, body)
+            runOnUiThread {
+                res.onSuccess { refreshRoutines() }
+                    .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun refreshBackups() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchBackups(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    backups.clear()
+                    backups.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun triggerBackup() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.createBackup(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { refreshBackups() }
                     .onFailure { err -> connectionError = err.message }
             }
         }

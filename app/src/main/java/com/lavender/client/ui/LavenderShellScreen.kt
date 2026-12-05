@@ -51,12 +51,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.lavender.client.device.DeviceHealthSnapshot
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.mesh.BackupEntry
 import com.lavender.client.mesh.CallHistoryEntry
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.MissionEntry
 import com.lavender.client.mesh.PersonalityState
+import com.lavender.client.mesh.RoutineEntry
 import com.lavender.client.mesh.ScheduledCommEntry
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
@@ -89,6 +91,8 @@ fun LavenderShellScreen(
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
     personalityState: PersonalityState = PersonalityState(),
     scheduledComms: List<ScheduledCommEntry> = emptyList(),
+    routines: List<RoutineEntry> = emptyList(),
+    backups: List<BackupEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
@@ -96,6 +100,8 @@ fun LavenderShellScreen(
     onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
     onRefreshSchedule: () -> Unit = {},
     onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
+    onRoutineAction: (org.json.JSONObject) -> Unit = {},
+    onCreateBackup: () -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
@@ -548,6 +554,7 @@ fun LavenderShellScreen(
     }
 
     if (showMissionsDialog) {
+        var newRoutineText by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showMissionsDialog = false },
             containerColor = LavenderPalette.SurfaceElevated,
@@ -617,6 +624,81 @@ fun LavenderShellScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Routines & Reminders (${routines.size})", color = LavenderPalette.AadyaChampagne, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = newRoutineText,
+                            onValueChange = { newRoutineText = it },
+                            placeholder = { Text("Hourly reminder…", fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = {
+                            if (newRoutineText.isNotBlank()) {
+                                onRoutineAction(
+                                    org.json.JSONObject()
+                                        .put("action", "create")
+                                        .put("title", newRoutineText.trim())
+                                        .put("kind", "REMINDER")
+                                        .put("interval_minutes", 60),
+                                )
+                                newRoutineText = ""
+                            }
+                        }) {
+                            Text("+60m", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        }
+                    }
+                    routines.take(3).forEach { r ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "${r.title} (${r.intervalMinutes}m)",
+                                color = if (r.enabled) LavenderPalette.TextPrimary else LavenderPalette.TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = {
+                                onRoutineAction(
+                                    org.json.JSONObject()
+                                        .put("action", "toggle")
+                                        .put("id", r.id)
+                                        .put("enabled", !r.enabled),
+                                )
+                            }) {
+                                Text(if (r.enabled) "Pause" else "Resume", color = LavenderPalette.AadyaChampagne, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = {
+                                onRoutineAction(org.json.JSONObject().put("action", "delete").put("id", r.id))
+                            }) {
+                                Text("Del", color = LavenderPalette.SentinelCrimson, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            backups.firstOrNull()?.let { "Backup: ${it.sha256.take(10)}…" } ?: "No POCO snapshot yet",
+                            color = LavenderPalette.TextSecondary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = onCreateBackup) {
+                            Text("Snapshot", color = LavenderPalette.VerifiedEmerald, fontSize = 11.sp)
                         }
                     }
                 }
@@ -1062,6 +1144,8 @@ private fun AadyaHomePane(
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
     personalityState: PersonalityState = PersonalityState(),
     scheduledComms: List<ScheduledCommEntry> = emptyList(),
+    routines: List<RoutineEntry> = emptyList(),
+    backups: List<BackupEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
@@ -1069,6 +1153,8 @@ private fun AadyaHomePane(
     onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
     onRefreshSchedule: () -> Unit = {},
     onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
+    onRoutineAction: (org.json.JSONObject) -> Unit = {},
+    onCreateBackup: () -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
