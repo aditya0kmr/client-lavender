@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-034",
+  "name": "MESH",
+  "habitat_title": "Authenticated Transport & Telemetry Relay",
+  "accent_hex": "#38BDF8",
+  "endpoint": "/api/mesh/state",
+  "zones": {
+    "PRESENCE": { "label": "Relay Core", "summary": "POCO-Lavender encrypted session anchor" },
+    "WORK": { "label": "Protocol Bus", "summary": "Monotonic seq, replay guard, & WS stream" },
+    "INFORMATION": { "label": "Link Health", "summary": "Live transport state & sequence telemetry" }
+  }
+}

@@ -520,6 +520,18 @@ object HabitatProfiles {
             workFocus = "Read-Only Risk & Policy Audit",
             infoFocus = "POCO-Only R4/R5 Guardrail",
         )
+        "AZ-034" -> HabitatProfile(
+            agentId = "AZ-034",
+            title = "Authenticated Transport & Telemetry Relay",
+            archetype = HabitatArchetype.KNOWLEDGE_GRAPH,
+            keyColorRgb = floatArrayOf(0.84f, 0.94f, 1.0f),
+            keyIntensity = 86_000f,
+            rimColorRgb = floatArrayOf(0.22f, 0.74f, 0.97f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.22f, 0.74f, 0.97f),
+            workFocus = "Monotonic Seq & WS Bus",
+            infoFocus = "Encrypted Link Telemetry",
+        )
         "AZ-039" -> HabitatProfile(
             agentId = "AZ-039",
             title = "3D Knowledge Graph Explorer",

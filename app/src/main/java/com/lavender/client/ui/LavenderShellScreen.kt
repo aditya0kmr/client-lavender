@@ -272,6 +272,12 @@ fun LavenderShellScreen(
                                         fontWeight = FontWeight.Bold,
                                     )
                                     if (embodimentState.callStatus == "RINGING") {
+                                        Button(
+                                            onClick = { onCallAction("start") },
+                                            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.VerifiedEmerald),
+                                        ) {
+                                            Text("Answer", color = LavenderPalette.Stage, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
                                         OutlinedButton(onClick = { onCallAction("reject") }) {
                                             Text("Decline", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
                                         }

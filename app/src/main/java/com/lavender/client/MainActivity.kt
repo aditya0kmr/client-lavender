@@ -395,7 +395,7 @@ class MainActivity : ComponentActivity() {
                         "start" -> {
                             isTtsEnabled = true
                             voiceCaption = "In Call with AADYA (${st.moodLabel})"
-                            triggerPtt()
+                            voiceController.speakIfEnabled("I'm here. What's on your mind?", true)
                         }
                         "mute" -> {
                             voiceController.bargeInStopAll()
@@ -544,6 +544,31 @@ class MainActivity : ComponentActivity() {
                         "POCO STT unavailable: use text dock"
                     } else {
                         "${ptt.transcript} -> ${ptt.replyText}"
+                    }
+                    if (ptt.transcript.isNotBlank()) {
+                        conversation.add(
+                            0,
+                            ConversationLine(
+                                id = "voice-u-${System.nanoTime()}",
+                                speaker = "You",
+                                text = ptt.transcript,
+                                stateTag = "VOICE",
+                            ),
+                        )
+                    }
+                    if (ptt.replyText.isNotBlank()) {
+                        conversation.add(
+                            0,
+                            ConversationLine(
+                                id = "voice-a-${System.nanoTime()}",
+                                speaker = "AADYA",
+                                text = ptt.replyText,
+                                stateTag = evt.state.name,
+                            ),
+                        )
+                    }
+                    while (conversation.size > 60) {
+                        conversation.removeAt(conversation.lastIndex)
                     }
                     val wavBytes = ptt.audioWavB64?.let {
                         runCatching { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }.getOrNull()
