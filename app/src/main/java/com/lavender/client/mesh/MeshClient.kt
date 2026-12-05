@@ -229,6 +229,33 @@ class MeshClient(
         }
     }
 
+    fun fetchCallHistory(hostInput: String, bearerToken: String): Result<List<CallHistoryEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/calls/history")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseCallHistoryResponse(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun clearCallHistory(hostInput: String, bearerToken: String): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/calls/history")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .delete()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
+
     fun fetchSentinelPending(hostInput: String, bearerToken: String): Result<List<SentinelApprovalItem>> = runCatching {
         val base = normalizeBaseUrl(hostInput)
         require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }

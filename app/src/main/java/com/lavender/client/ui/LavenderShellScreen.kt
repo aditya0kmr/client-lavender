@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
@@ -48,6 +49,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.mesh.CallHistoryEntry
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
@@ -81,8 +83,11 @@ fun LavenderShellScreen(
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    callHistory: List<CallHistoryEntry> = emptyList(),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
+    onRefreshCallHistory: () -> Unit = {},
+    onClearCallHistory: () -> Unit = {},
     conversation: List<ConversationLine>,
     agents: List<AgentEntry>,
     sentinelItems: List<SentinelApprovalItem>,
@@ -176,7 +181,10 @@ fun LavenderShellScreen(
                             fontSize = 11.sp,
                         )
                         TextButton(
-                            onClick = { showEmbodimentDialog = true },
+                            onClick = {
+                                onRefreshCallHistory()
+                                showEmbodimentDialog = true
+                            },
                             modifier = Modifier.height(28.dp),
                         ) {
                             Text("Style", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
@@ -687,6 +695,59 @@ fun LavenderShellScreen(
                             }
                         }
                     }
+                    item {
+                        Text("Simulated Neurochemistry (Non-Conscious)", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        val metrics = listOf(
+                            "Dopamine" to embodimentState.dopamineSim,
+                            "Serotonin" to embodimentState.serotoninSim,
+                            "Oxytocin" to embodimentState.oxytocinSim,
+                            "Noradrenaline" to embodimentState.noradrenalineSim,
+                            "Endorphin" to embodimentState.endorphinSim,
+                            "Cortisol" to embodimentState.cortisolSim,
+                        )
+                        metrics.forEach { (label, valF) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(label, color = LavenderPalette.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(0.35f))
+                                LinearProgressIndicator(
+                                    progress = { valF.coerceIn(0f, 1f) },
+                                    modifier = Modifier.weight(0.65f).height(6.dp),
+                                    color = if (label == "Cortisol") LavenderPalette.SentinelCrimson else LavenderPalette.AadyaChampagne,
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Call History (${callHistory.size})", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            if (callHistory.isNotEmpty()) {
+                                TextButton(onClick = onClearCallHistory) {
+                                    Text("Clear", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        if (callHistory.isEmpty()) {
+                            Text("No calls recorded.", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        } else {
+                            callHistory.take(5).forEach { entry ->
+                                Text(
+                                    "${entry.initiator} · ${entry.outcome} · ${entry.durationSec}s" +
+                                        if (entry.reason.isNotBlank()) " — ${entry.reason}" else "",
+                                    color = LavenderPalette.TextSecondary,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -752,8 +813,11 @@ private fun AadyaHomePane(
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    callHistory: List<CallHistoryEntry> = emptyList(),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
+    onRefreshCallHistory: () -> Unit = {},
+    onClearCallHistory: () -> Unit = {},
     activeHabitatTitle: String,
     activeAgentId: String,
     specialistPanel: SpecialistPanelData?,

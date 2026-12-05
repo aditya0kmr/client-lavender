@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
+import com.lavender.client.mesh.CallHistoryEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshAuthStore
 import com.lavender.client.mesh.MeshClient
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
     private val spectraChannels = mutableStateListOf<SpectraChannel>()
     private val missions = mutableStateListOf<MissionEntry>()
+    private val callHistory = mutableStateListOf<CallHistoryEntry>()
     private var embodimentState by mutableStateOf(AadyaEmbodimentState())
     private var isVideoPlaying by mutableStateOf(false)
 
@@ -130,8 +132,11 @@ class MainActivity : ComponentActivity() {
                     missions = missions,
                     onRefreshMissions = { refreshMissions() },
                     embodimentState = embodimentState,
+                    callHistory = callHistory,
                     onCallAction = { act -> handleCallAction(act) },
                     onUpdateEmbodiment = { jsonPatch -> patchEmbodiment(jsonPatch) },
+                    onRefreshCallHistory = { refreshCallHistory() },
+                    onClearCallHistory = { clearCallHistory() },
                     conversation = conversation,
                     agents = agents,
                     sentinelItems = sentinelItems,
@@ -252,6 +257,30 @@ class MainActivity : ComponentActivity() {
         refreshSpectra("")
         refreshMissions()
         patchEmbodiment(org.json.JSONObject().put("session_started", true))
+        refreshCallHistory()
+    }
+
+    private fun refreshCallHistory() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchCallHistory(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    callHistory.clear()
+                    callHistory.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun clearCallHistory() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.clearCallHistory(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { callHistory.clear() }
+            }
+        }
     }
 
     private fun refreshEmbodiment() {
@@ -303,6 +332,13 @@ class MainActivity : ComponentActivity() {
                             voiceController.bargeInStopAll()
                             anhmsState = ANHMSCharacterState.IDLE
                             voiceCaption = "Call ended"
+                            refreshCallHistory()
+                        }
+                        "reject" -> {
+                            voiceController.bargeInStopAll()
+                            anhmsState = ANHMSCharacterState.IDLE
+                            voiceCaption = "Call declined"
+                            refreshCallHistory()
                         }
                     }
                 }.onFailure { err ->

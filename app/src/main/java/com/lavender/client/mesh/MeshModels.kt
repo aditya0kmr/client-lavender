@@ -183,6 +183,7 @@ object MeshJsonParser {
 
     fun parseEmbodimentState(jsonStr: String): AadyaEmbodimentState {
         val obj = JSONObject(jsonStr)
+        val neuro = obj.optJSONObject("neurochem") ?: JSONObject()
         val wardrobe = obj.optJSONObject("wardrobe") ?: JSONObject()
         val env = obj.optJSONObject("environment") ?: JSONObject()
         val cp = obj.optJSONObject("calling_prefs") ?: JSONObject()
@@ -196,6 +197,12 @@ object MeshJsonParser {
             moodLabel = obj.optString("mood_label", "CALM"),
             personalityMode = obj.optString("personality_mode", "EVERYDAY"),
             intimateModeEnabled = obj.optBoolean("intimate_mode_enabled", false),
+            dopamineSim = neuro.optDouble("dopamine_sim", 0.58).toFloat(),
+            serotoninSim = neuro.optDouble("serotonin_sim", 0.66).toFloat(),
+            oxytocinSim = neuro.optDouble("oxytocin_sim", 0.52).toFloat(),
+            noradrenalineSim = neuro.optDouble("noradrenaline_sim", 0.44).toFloat(),
+            endorphinSim = neuro.optDouble("endorphin_sim", 0.55).toFloat(),
+            cortisolSim = neuro.optDouble("cortisol_sim", 0.22).toFloat(),
             currentOutfit = wardrobe.optString("current_outfit", "Basalt Tailored Blazer"),
             currentEnvironment = env.optString("current_environment", "Central Residence"),
             lighting = env.optString("lighting", "NEUTRAL_WARM"),
@@ -211,8 +218,35 @@ object MeshJsonParser {
         )
     }
 
+    fun parseCallHistoryResponse(jsonStr: String): List<CallHistoryEntry> {
+        val obj = JSONObject(jsonStr)
+        val arr = obj.optJSONArray("history") ?: JSONArray()
+        val out = ArrayList<CallHistoryEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                CallHistoryEntry(
+                    callId = item.optString("call_id", ""),
+                    initiator = item.optString("initiator", "user"),
+                    outcome = item.optString("outcome", "COMPLETED"),
+                    reason = item.optString("reason", ""),
+                    durationSec = item.optInt("duration_sec", 0),
+                )
+            )
+        }
+        return out
+    }
+
     fun isMonotonicAdvance(lastSeq: Long, incomingSeq: Long): Boolean = incomingSeq > lastSeq
 }
+
+data class CallHistoryEntry(
+    val callId: String,
+    val initiator: String,
+    val outcome: String,
+    val reason: String,
+    val durationSec: Int,
+)
 
 data class MissionEntry(
     val id: Long,
@@ -226,6 +260,12 @@ data class AadyaEmbodimentState(
     val moodLabel: String = "CALM",
     val personalityMode: String = "EVERYDAY",
     val intimateModeEnabled: Boolean = false,
+    val dopamineSim: Float = 0.58f,
+    val serotoninSim: Float = 0.66f,
+    val oxytocinSim: Float = 0.52f,
+    val noradrenalineSim: Float = 0.44f,
+    val endorphinSim: Float = 0.55f,
+    val cortisolSim: Float = 0.22f,
     val currentOutfit: String = "Basalt Tailored Blazer",
     val currentEnvironment: String = "Central Residence",
     val lighting: String = "NEUTRAL_WARM",
