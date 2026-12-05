@@ -61,6 +61,28 @@ object WavParser {
     }
 }
 
+object VoiceActivityMath {
+    const val SPEECH_RMS_THRESHOLD = 420.0
+    const val SILENCE_HANGOVER_MS = 1100L
+
+    fun computePcm16Rms(pcm: ByteArray, length: Int = pcm.size): Double {
+        val usable = minOf(length, pcm.size) and -2
+        if (usable <= 0) return 0.0
+        var sumSq = 0.0
+        var samples = 0
+        var i = 0
+        while (i < usable) {
+            val lo = pcm[i].toInt() and 0xFF
+            val hi = pcm[i + 1].toInt()
+            val sample = (hi shl 8) or lo
+            sumSq += sample.toDouble() * sample.toDouble()
+            samples++
+            i += 2
+        }
+        return if (samples == 0) 0.0 else kotlin.math.sqrt(sumSq / samples)
+    }
+}
+
 class VoiceStateTracker {
     var current: ANHMSCharacterState = ANHMSCharacterState.IDLE
         private set
@@ -120,7 +142,10 @@ class VoiceLoopController(
     fun isRomSttAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
     fun isRecordingNow(): Boolean = isRecording.get()
 
-    fun startOrStopOfflinePcmPtt(onPermissionNeeded: () -> Unit) {
+    fun startOrStopOfflinePcmPtt(
+        onPermissionNeeded: () -> Unit,
+        autoStopOnSilence: Boolean = false,
+    ) {
         if (isRecording.get()) {
             stopOfflinePcmCapture(dispatch = true)
             return
@@ -133,11 +158,11 @@ class VoiceLoopController(
             onPermissionNeeded()
             return
         }
-        startOfflinePcmCapture()
+        startOfflinePcmCapture(autoStopOnSilence)
     }
 
     @SuppressLint("MissingPermission")
-    private fun startOfflinePcmCapture() {
+    private fun startOfflinePcmCapture(autoStopOnSilence: Boolean = false) {
         bargeInStopAll()
         val minBuf = AudioRecord.getMinBufferSize(
             VoiceAudioSpec.SAMPLE_RATE_HZ,
@@ -165,17 +190,37 @@ class VoiceLoopController(
         audioRecord = rec
         isRecording.set(true)
         onListeningChanged(true)
-        onStatusMessage("Recording POCO PTT (max 15s)… tap PTT to send")
+        onStatusMessage(
+            if (autoStopOnSilence) "Hands-Free listening… speak naturally"
+            else "Recording POCO PTT (max 15s)… tap PTT to send"
+        )
 
         val pcmBuf = BoundedPcmBuffer()
         recordThread = Thread {
             val chunk = ByteArray(2048)
+            var heardSpeech = false
+            var silenceMs = 0L
             runCatching {
                 rec.startRecording()
                 while (isRecording.get()) {
                     val read = rec.read(chunk, 0, chunk.size)
-                    if (read > 0 && !pcmBuf.append(chunk, read)) {
-                        break // Hit 15s (480 KB) hard cap
+                    if (read > 0) {
+                        if (!pcmBuf.append(chunk, read)) {
+                            break // Hit 15s (480 KB) hard cap
+                        }
+                        if (autoStopOnSilence) {
+                            val rms = VoiceActivityMath.computePcm16Rms(chunk, read)
+                            val chunkMs = (read / 32L).coerceAtLeast(1L)
+                            if (rms >= VoiceActivityMath.SPEECH_RMS_THRESHOLD) {
+                                heardSpeech = true
+                                silenceMs = 0L
+                            } else if (heardSpeech) {
+                                silenceMs += chunkMs
+                                if (silenceMs >= VoiceActivityMath.SILENCE_HANGOVER_MS) {
+                                    break
+                                }
+                            }
+                        }
                     }
                 }
             }

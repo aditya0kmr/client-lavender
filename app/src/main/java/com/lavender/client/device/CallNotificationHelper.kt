@@ -59,4 +59,44 @@ object CallNotificationHelper {
             mgr.notify(NOTIFICATION_ID, notification)
         }
     }
+
+    fun showProactiveAlert(context: Context, title: String, body: String, isCall: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+        runCatching {
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val chId = "aadya_proactive_alerts"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val ch = NotificationChannel(
+                    chId,
+                    "AADYA Proactive Alerts",
+                    NotificationManager.IMPORTANCE_HIGH,
+                )
+                mgr.createNotificationChannel(ch)
+            }
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                if (isCall) action = "com.lavender.client.ACTION_CALL_AADYA"
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val pi = PendingIntent.getActivity(
+                context,
+                if (isCall) 2 else 3,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(context, chId)
+                .setSmallIcon(if (isCall) android.R.drawable.sym_action_call else android.R.drawable.sym_action_chat)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build()
+            mgr.notify(if (isCall) 1002 else 1003, notification)
+        }
+    }
 }

@@ -89,6 +89,13 @@ class MainActivity : ComponentActivity() {
     private val backups = mutableStateListOf<BackupEntry>()
     private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
+    private var isHandsFreeCall by mutableStateOf(false)
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val handsFreeRearmRunnable = Runnable {
+        if (isHandsFreeCall && embodimentState.callStatus == "IN_CALL" && !isMicActive) {
+            triggerPtt(autoStopOnSilence = true)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +115,10 @@ class MainActivity : ComponentActivity() {
             onSpeakingChanged = { speaking ->
                 runOnUiThread {
                     anhmsState = if (speaking) ANHMSCharacterState.SPEAKING else ANHMSCharacterState.IDLE
+                    mainHandler.removeCallbacks(handsFreeRearmRunnable)
+                    if (!speaking && isHandsFreeCall && embodimentState.callStatus == "IN_CALL") {
+                        mainHandler.postDelayed(handsFreeRearmRunnable, 350L)
+                    }
                 }
             },
             onTranscript = { text ->
@@ -162,6 +173,14 @@ class MainActivity : ComponentActivity() {
                     callHistory = callHistory,
                     deviceHealth = deviceHealth,
                     onCallAction = { act -> handleCallAction(act) },
+                    isHandsFreeCall = isHandsFreeCall,
+                    onToggleHandsFreeCall = {
+                        isHandsFreeCall = !isHandsFreeCall
+                        mainHandler.removeCallbacks(handsFreeRearmRunnable)
+                        if (isHandsFreeCall && embodimentState.callStatus == "IN_CALL" && !isMicActive) {
+                            triggerPtt(autoStopOnSilence = true)
+                        }
+                    },
                     onUpdateEmbodiment = { jsonPatch -> patchEmbodiment(jsonPatch) },
                     onUpdatePersonality = { body -> evolveOrRollbackPersonality(body) },
                     onRefreshSchedule = { refreshSchedule() },
@@ -279,6 +298,14 @@ class MainActivity : ComponentActivity() {
                                 stateTag = "${evt.state.name}/${evt.anhmsState.name}",
                             )
                         )
+                        if (evt.agentId == "AZ-001" && (evt.summary.startsWith("[") || evt.state == MeshRuntimeState.RUNNING)) {
+                            CallNotificationHelper.showProactiveAlert(
+                                this,
+                                "AADYA (AZ-001)",
+                                evt.summary,
+                                isCall = evt.state == MeshRuntimeState.RUNNING,
+                            )
+                        }
                     }
                 }
             },
@@ -465,20 +492,26 @@ class MainActivity : ComponentActivity() {
                             voiceController.speakIfEnabled("I'm here. What's on your mind?", true)
                         }
                         "mute" -> {
+                            isHandsFreeCall = false
+                            mainHandler.removeCallbacks(handsFreeRearmRunnable)
                             voiceController.bargeInStopAll()
                             voiceCaption = "Call muted"
                         }
                         "unmute" -> {
                             voiceCaption = "Call resumed"
-                            triggerPtt()
+                            triggerPtt(autoStopOnSilence = isHandsFreeCall)
                         }
                         "end" -> {
+                            isHandsFreeCall = false
+                            mainHandler.removeCallbacks(handsFreeRearmRunnable)
                             voiceController.bargeInStopAll()
                             anhmsState = ANHMSCharacterState.IDLE
                             voiceCaption = "Call ended"
                             refreshCallHistory()
                         }
                         "reject" -> {
+                            isHandsFreeCall = false
+                            mainHandler.removeCallbacks(handsFreeRearmRunnable)
                             voiceController.bargeInStopAll()
                             anhmsState = ANHMSCharacterState.IDLE
                             voiceCaption = "Call declined"
@@ -583,10 +616,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun triggerPtt() {
+    private fun triggerPtt(autoStopOnSilence: Boolean = false) {
         val launchPerm = { audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
         if (usePocoOfflinePtt && pocoHost.isNotBlank() && bearerToken.isNotBlank()) {
-            voiceController.startOrStopOfflinePcmPtt(launchPerm)
+            voiceController.startOrStopOfflinePcmPtt(launchPerm, autoStopOnSilence = autoStopOnSilence)
         } else {
             voiceController.startRomPushToTalk(launchPerm)
         }
@@ -653,6 +686,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        isHandsFreeCall = false
+        mainHandler.removeCallbacks(handsFreeRearmRunnable)
         ambientPlayer.stop()
         if (::voiceController.isInitialized) voiceController.bargeInStopAll()
     }

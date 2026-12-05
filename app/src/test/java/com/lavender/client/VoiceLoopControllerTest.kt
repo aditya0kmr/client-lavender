@@ -2,6 +2,7 @@ package com.lavender.client
 
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.voice.BoundedPcmBuffer
+import com.lavender.client.voice.VoiceActivityMath
 import com.lavender.client.voice.VoiceAudioSpec
 import com.lavender.client.voice.VoiceStateTracker
 import com.lavender.client.voice.WavParser
@@ -59,5 +60,20 @@ class VoiceLoopControllerTest {
         assertEquals(ANHMSCharacterState.ATTENTIVE, tracker.onStartListening())
         assertEquals(ANHMSCharacterState.SPEAKING, tracker.onStartSpeaking())
         assertEquals(ANHMSCharacterState.IDLE, tracker.onFinishOrBargeIn())
+    }
+
+    @Test
+    fun pcm16RmsDetectsSilenceVsSpeech() {
+        val silence = ByteArray(100)
+        assertEquals(0.0, VoiceActivityMath.computePcm16Rms(silence), 0.01)
+
+        // 16-bit little-endian sample = 2000 (0x07D0 -> D0, 07)
+        val loud = ByteArray(100)
+        for (i in loud.indices step 2) {
+            loud[i] = 0xD0.toByte()
+            loud[i + 1] = 0x07.toByte()
+        }
+        val rms = VoiceActivityMath.computePcm16Rms(loud)
+        assertTrue(rms > VoiceActivityMath.SPEECH_RMS_THRESHOLD)
     }
 }

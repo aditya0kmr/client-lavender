@@ -96,6 +96,8 @@ fun LavenderShellScreen(
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
+    isHandsFreeCall: Boolean = false,
+    onToggleHandsFreeCall: () -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
     onRefreshSchedule: () -> Unit = {},
@@ -303,6 +305,11 @@ fun LavenderShellScreen(
                                         OutlinedButton(onClick = { onCallAction("end") }) {
                                             Text("End Call", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
                                         }
+                                        FilterChip(
+                                            selected = isHandsFreeCall,
+                                            onClick = onToggleHandsFreeCall,
+                                            label = { Text(if (isHandsFreeCall) "VAD ON" else "Hands-Free", fontSize = 10.sp) },
+                                        )
                                     }
                                 }
                             }
@@ -1212,6 +1219,8 @@ private fun AadyaHomePane(
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
+    isHandsFreeCall: Boolean = false,
+    onToggleHandsFreeCall: () -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
     onRefreshSchedule: () -> Unit = {},
