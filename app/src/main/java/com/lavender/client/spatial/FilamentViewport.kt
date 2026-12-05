@@ -82,6 +82,8 @@ fun FilamentViewport(
     reducedMotion: Boolean = false,
     environmentLighting: String = "NEUTRAL_WARM",
     bodyPreset: String = "original",
+    atmosphere: String = "CLEAR",
+    moodLabel: String = "CALM",
     onAutoFallbackTo2D: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -140,6 +142,8 @@ fun FilamentViewport(
         holder.reducedMotion = reducedMotion
         holder.environmentLighting = environmentLighting
         holder.bodyPreset = bodyPreset
+        holder.atmosphere = atmosphere
+        holder.moodLabel = moodLabel
         holder.cameraZoom = cameraZoom
         holder.cameraYawRad = cameraYawRad
         holder.cameraPitchRad = cameraPitchRad
@@ -332,6 +336,8 @@ private class FilamentSceneHolder(private val context: Context) {
     var reducedMotion: Boolean = false
     var environmentLighting: String = "NEUTRAL_WARM"
     var bodyPreset: String = "original"
+    var atmosphere: String = "CLEAR"
+    var moodLabel: String = "CALM"
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -893,13 +899,24 @@ private class FilamentSceneHolder(private val context: Context) {
         }
         val ri = engine.lightManager.getInstance(rimLightEntity)
         if (ri != 0) {
+            val moodRim = when (moodLabel.uppercase()) {
+                "ROMANTIC", "AFFECTIONATE" -> floatArrayOf(0.95f, 0.56f, 0.72f)
+                "ENERGIZED", "PLAYFUL" -> floatArrayOf(0.96f, 0.80f, 0.44f)
+                "QUIET" -> floatArrayOf(0.42f, 0.52f, 0.68f)
+                else -> currentHabitatProfile.rimColorRgb
+            }
             engine.lightManager.setIntensity(ri, currentHabitatProfile.rimIntensity)
-            engine.lightManager.setColor(
-                ri,
-                currentHabitatProfile.rimColorRgb[0],
-                currentHabitatProfile.rimColorRgb[1],
-                currentHabitatProfile.rimColorRgb[2],
-            )
+            engine.lightManager.setColor(ri, moodRim[0], moodRim[1], moodRim[2])
+        }
+        renderer.clearOptions = renderer.clearOptions.apply {
+            clear = true
+            clearColor = when (atmosphere.uppercase()) {
+                "RAIN" -> floatArrayOf(0.008f, 0.015f, 0.032f, 1.0f)
+                "AURORA" -> floatArrayOf(0.008f, 0.024f, 0.026f, 1.0f)
+                "STARFIELD" -> floatArrayOf(0.005f, 0.007f, 0.020f, 1.0f)
+                "MIST" -> floatArrayOf(0.020f, 0.024f, 0.034f, 1.0f)
+                else -> floatArrayOf(0.012f, 0.016f, 0.028f, 1.0f)
+            }
         }
 
         val charAsset = characterAsset ?: return

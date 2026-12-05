@@ -30,6 +30,7 @@ import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.MissionEntry
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
+import com.lavender.client.media.AmbientSoundscapePlayer
 import com.lavender.client.media.SpectraPlaybackPolicy
 import com.lavender.client.spatial.FilamentViewport
 import com.lavender.client.spatial.HabitatRepository
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private var isMicActive by mutableStateOf(false)
     private var usePocoOfflinePtt by mutableStateOf(true)
     private lateinit var voiceController: VoiceLoopController
+    private val ambientPlayer = AmbientSoundscapePlayer()
 
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -136,6 +138,9 @@ class MainActivity : ComponentActivity() {
             handleCallAction("start")
         }
         setContent {
+            androidx.compose.runtime.LaunchedEffect(embodimentState.soundscape, embodimentState.quietMode) {
+                ambientPlayer.setSoundscape(embodimentState.soundscape, embodimentState.quietMode)
+            }
             LavenderTheme {
                 LavenderShellScreen(
                     runtimeState = runtimeState,
@@ -221,6 +226,8 @@ class MainActivity : ComponentActivity() {
                             reducedMotion = reducedMotion,
                             environmentLighting = embodimentState.lighting,
                             bodyPreset = embodimentState.bodyPreset,
+                            atmosphere = embodimentState.atmosphere,
+                            moodLabel = embodimentState.moodLabel,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason
@@ -646,11 +653,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        ambientPlayer.stop()
         if (::voiceController.isInitialized) voiceController.bargeInStopAll()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        ambientPlayer.stop()
         if (::voiceController.isInitialized) voiceController.destroy()
         meshClient.disconnect()
         ioExecutor.shutdownNow()
