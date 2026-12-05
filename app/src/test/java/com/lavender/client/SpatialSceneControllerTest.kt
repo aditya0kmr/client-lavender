@@ -157,7 +157,9 @@ class SpatialSceneControllerTest {
         assertEquals(HabitatArchetype.EVIDENCE_LAB, HabitatProfiles.forAgent("AZ-005").archetype)
         assertEquals(HabitatArchetype.MEMORY_ARCHIVE, HabitatProfiles.forAgent("AZ-006").archetype)
         assertEquals(HabitatArchetype.ENGINEERING_WORKSHOP, HabitatProfiles.forAgent("AZ-023").archetype)
+        assertEquals(HabitatArchetype.KNOWLEDGE_GRAPH, HabitatProfiles.forAgent("AZ-039").archetype)
         assertEquals(HabitatArchetype.SECURITY_CHAMBER, HabitatProfiles.forAgent("AZ-056").archetype)
+        assertEquals(HabitatArchetype.GEOSPATIAL_GLOBE, HabitatProfiles.forAgent("AZ-106").archetype)
 
         val paused = AnhmProceduralMotion.sample(ANHMSCharacterState.SPEAKING, 1.2f, isPaused = true)
         assertEquals(0f, paused.bobY)

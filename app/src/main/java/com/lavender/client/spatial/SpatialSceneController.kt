@@ -453,6 +453,8 @@ enum class HabitatArchetype {
     MEMORY_ARCHIVE,
     ENGINEERING_WORKSHOP,
     SECURITY_CHAMBER,
+    KNOWLEDGE_GRAPH,
+    GEOSPATIAL_GLOBE,
 }
 
 data class HabitatProfile(
@@ -517,6 +519,30 @@ object HabitatProfiles {
             accentColorRgb = floatArrayOf(0.92f, 0.25f, 0.35f),
             workFocus = "Read-Only Risk & Policy Audit",
             infoFocus = "POCO-Only R4/R5 Guardrail",
+        )
+        "AZ-039" -> HabitatProfile(
+            agentId = "AZ-039",
+            title = "3D Knowledge Graph Explorer",
+            archetype = HabitatArchetype.KNOWLEDGE_GRAPH,
+            keyColorRgb = floatArrayOf(0.86f, 0.98f, 0.94f),
+            keyIntensity = 86_000f,
+            rimColorRgb = floatArrayOf(0.45f, 0.90f, 0.78f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.48f, 0.88f, 0.76f),
+            workFocus = "Entity & Dependency Graph",
+            infoFocus = "Live MESH Topology",
+        )
+        "AZ-106" -> HabitatProfile(
+            agentId = "AZ-106",
+            title = "Geospatial Telemetry Surface",
+            archetype = HabitatArchetype.GEOSPATIAL_GLOBE,
+            keyColorRgb = floatArrayOf(0.84f, 0.94f, 1.0f),
+            keyIntensity = 88_000f,
+            rimColorRgb = floatArrayOf(0.44f, 0.83f, 1.0f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.44f, 0.83f, 1.0f),
+            workFocus = "Regional & Node Grid",
+            infoFocus = "Spatial Telemetry",
         )
         else -> HabitatProfile(
             agentId = "AZ-001",

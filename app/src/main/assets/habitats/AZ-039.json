@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-039",
+  "name": "NEXUS ROOM",
+  "habitat_title": "3D Knowledge Graph Explorer",
+  "accent_hex": "#7BE0C3",
+  "endpoint": "/api/mesh/state",
+  "zones": {
+    "PRESENCE": { "label": "Hub", "summary": "Central knowledge graph anchor" },
+    "WORK": { "label": "Graph", "summary": "Cross-agent entity & dependency links" },
+    "INFORMATION": { "label": "Nodes", "summary": "Live MESH topology & active edges" }
+  }
+}

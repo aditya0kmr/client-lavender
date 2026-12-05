@@ -18,7 +18,10 @@ data class SpecialistPanelData(
 )
 
 object HabitatRepository {
-    val PILOT_IDS = setOf("AZ-001", "AZ-005", "AZ-006", "AZ-015", "AZ-023", "AZ-037", "AZ-056")
+    val PILOT_IDS = setOf(
+        "AZ-001", "AZ-005", "AZ-006", "AZ-015", "AZ-023",
+        "AZ-037", "AZ-039", "AZ-056", "AZ-106",
+    )
 
     fun parseManifest(jsonStr: String): HabitatManifest {
         val obj = JSONObject(jsonStr)
@@ -63,6 +66,16 @@ object HabitatRepository {
             "AZ-015" -> {
                 metrics.add("Tasks" to obj.opt("tasks_count")?.toString().orEmpty().ifBlank { "UNKNOWN" })
                 metrics.add("Vault" to obj.optString("latest_backup", "UNKNOWN"))
+            }
+            "AZ-039" -> {
+                metrics.add("Graph Mode" to "Tri-Node MESH")
+                metrics.add("State" to obj.optString("state", "UNKNOWN"))
+                metrics.add("Seq" to obj.opt("seq")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+            }
+            "AZ-106" -> {
+                metrics.add("Surface" to "Lavender Mobile")
+                metrics.add("State" to obj.optString("state", "UNKNOWN"))
+                metrics.add("Seq" to obj.opt("seq")?.toString().orEmpty().ifBlank { "UNKNOWN" })
             }
             else -> {
                 metrics.add("MESH State" to obj.optString("state", "UNKNOWN"))

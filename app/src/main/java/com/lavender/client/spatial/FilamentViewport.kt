@@ -556,6 +556,20 @@ private class FilamentSceneHolder(private val context: Context) {
                 addBox(1.12f, 1.88f, -0.25f, 0.35f, 0.020f, 0.036f, 5) // Crimson policy crown
                 addBox(1.12f, 0.08f, -0.25f, 0.35f, 0.08f, 0.20f, 1) // Policy monolith plinth
             }
+            HabitatArchetype.KNOWLEDGE_GRAPH -> {
+                addBox(-1.28f, 0.62f, -0.34f, 0.14f, 0.14f, 0.14f, 4) // Graph node A
+                addBox(-0.88f, 1.05f, -0.20f, 0.16f, 0.16f, 0.16f, 3) // Graph node B
+                addBox(-1.08f, 0.84f, -0.27f, 0.28f, 0.014f, 0.014f, 2, tiltRad = 0.45f) // Graph link A-B
+                addBox(1.04f, 0.86f, -0.26f, 0.28f, 0.72f, 0.024f, 4) // Topology matrix slate
+                addBox(1.04f, 1.60f, -0.26f, 0.30f, 0.014f, 0.028f, 3) // Graph cyan header
+            }
+            HabitatArchetype.GEOSPATIAL_GLOBE -> {
+                addBox(-1.12f, 0.30f, -0.32f, 0.34f, 0.30f, 0.24f, 1) // Geospatial pedestal
+                addOctagonRing(-1.12f, -0.32f, 0.72f, 0.76f, 0.28f, 0.34f, 3) // Equatorial orbital ring
+                addBox(-1.12f, 0.78f, -0.32f, 0.16f, 0.16f, 0.16f, 4) // Core globe prism
+                addBox(1.14f, 0.94f, -0.24f, 0.30f, 0.80f, 0.024f, 4) // Coordinate telemetry panel
+                addBox(1.14f, 1.76f, -0.24f, 0.31f, 0.016f, 0.030f, 3) // Cyan telemetry crown
+            }
             HabitatArchetype.RESIDENCE -> {
                 addBox(-1.12f, 0.34f, -0.32f, 0.30f, 0.34f, 0.22f, 0) // Basalt pedestal
                 addBox(-1.12f, 0.70f, -0.32f, 0.42f, 0.025f, 0.28f, 4, tiltRad = 0.22f) // Glass/slate desk

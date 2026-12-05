@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-106",
+  "name": "WORLDVIEW-3D",
+  "habitat_title": "Geospatial Telemetry Surface",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/state",
+  "zones": {
+    "PRESENCE": { "label": "Horizon", "summary": "Tri-node spatial orientation" },
+    "WORK": { "label": "Globe", "summary": "Regional & node coordinate grid" },
+    "INFORMATION": { "label": "Telemetry", "summary": "Live MESH & node status readouts" }
+  }
+}
