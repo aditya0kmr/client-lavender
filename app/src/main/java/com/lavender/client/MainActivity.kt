@@ -162,12 +162,17 @@ class MainActivity : ComponentActivity() {
             }
             androidx.compose.runtime.LaunchedEffect(runtimeState) {
                 while (true) {
-                    kotlinx.coroutines.delay(2500L)
+                    kotlinx.coroutines.delay(5_000L)
                     if (lastTelemetryWallMs > 0L &&
-                        runtimeState in setOf(MeshRuntimeState.AVAILABLE, MeshRuntimeState.QUEUED, MeshRuntimeState.RUNNING, MeshRuntimeState.VERIFYING) &&
-                        (System.currentTimeMillis() - lastTelemetryWallMs) > 20_000L
+                        runtimeState in setOf(MeshRuntimeState.AVAILABLE, MeshRuntimeState.QUEUED, MeshRuntimeState.RUNNING, MeshRuntimeState.VERIFYING)
                     ) {
-                        runtimeState = MeshRuntimeState.STALE
+                        val elapsed = System.currentTimeMillis() - lastTelemetryWallMs
+                        if (elapsed > 10_000L) {
+                            meshClient.sendWsPing()
+                        }
+                        if (elapsed > 22_000L) {
+                            runtimeState = MeshRuntimeState.STALE
+                        }
                     }
                 }
             }
@@ -342,6 +347,16 @@ class MainActivity : ComponentActivity() {
                     if (state == MeshRuntimeState.AVAILABLE) {
                         lastTelemetryWallMs = System.currentTimeMillis()
                         flushOfflineQueue()
+                    }
+                }
+            },
+            onHeartbeat = { _ ->
+                runOnUiThread {
+                    lastTelemetryWallMs = System.currentTimeMillis()
+                    lastVerifiedAt = stampNow()
+                    if (runtimeState == MeshRuntimeState.STALE) {
+                        runtimeState = MeshRuntimeState.AVAILABLE
+                        anhmsState = ANHMSCharacterState.fromRuntime(MeshRuntimeState.AVAILABLE)
                     }
                 }
             },

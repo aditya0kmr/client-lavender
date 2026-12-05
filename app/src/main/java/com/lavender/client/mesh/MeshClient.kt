@@ -197,17 +197,21 @@ class MeshClient(
         bearerToken: String,
         onEvent: (MeshEvent) -> Unit,
         onStateChange: (MeshRuntimeState, String?) -> Unit,
+        onHeartbeat: (Long) -> Unit = {},
     ) {
         disconnect()
         manualDisconnect = false
-        openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange)
+        openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange, onHeartbeat)
     }
+
+    fun sendWsPing(): Boolean = activeWs?.send("""{"type":"ping"}""") ?: false
 
     private fun openWebSocketInternal(
         hostInput: String,
         bearerToken: String,
         onEvent: (MeshEvent) -> Unit,
         onStateChange: (MeshRuntimeState, String?) -> Unit,
+        onHeartbeat: (Long) -> Unit = {},
     ) {
         val base = normalizeBaseUrl(hostInput)
         if (base.isEmpty() || bearerToken.isBlank()) {
@@ -230,10 +234,13 @@ class MeshClient(
             override fun onMessage(webSocket: WebSocket, text: String) {
                 runCatching {
                     val obj = JSONObject(text)
-                    if (obj.optString("type") == "mesh_event") {
+                    val msgType = obj.optString("type")
+                    if (msgType == "mesh_event") {
                         val evt = MeshJsonParser.parseMeshEvent(text)
                         if (evt.seq > lastSeenSeq) lastSeenSeq = evt.seq
                         onEvent(evt)
+                    } else if (msgType == "pong") {
+                        onHeartbeat(obj.optLong("seq", lastSeenSeq))
                     }
                 }
             }
@@ -243,14 +250,14 @@ class MeshClient(
                 onStateChange(MeshRuntimeState.DISCONNECTED, msg)
                 val code = response?.code ?: 0
                 if (!manualDisconnect && code != 401 && code != 403) {
-                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange)
+                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange, onHeartbeat)
                 }
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 onStateChange(MeshRuntimeState.DISCONNECTED, reason.ifBlank { "Closed ($code)" })
                 if (!manualDisconnect && code != 1000 && code != 4401) {
-                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange)
+                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange, onHeartbeat)
                 }
             }
         })
@@ -261,6 +268,7 @@ class MeshClient(
         bearerToken: String,
         onEvent: (MeshEvent) -> Unit,
         onStateChange: (MeshRuntimeState, String?) -> Unit,
+        onHeartbeat: (Long) -> Unit,
     ) {
         pendingReconnect?.let { reconnectHandler.removeCallbacks(it) }
         val delayMs = when (reconnectAttempt) {
@@ -272,7 +280,7 @@ class MeshClient(
         reconnectAttempt = (reconnectAttempt + 1).coerceAtMost(4)
         val task = Runnable {
             if (!manualDisconnect) {
-                openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange)
+                openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange, onHeartbeat)
             }
         }
         pendingReconnect = task
