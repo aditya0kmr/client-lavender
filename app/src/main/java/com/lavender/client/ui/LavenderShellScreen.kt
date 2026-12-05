@@ -27,6 +27,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface as ComposeSurface
 import androidx.compose.material3.Text
@@ -629,13 +630,64 @@ fun LavenderShellScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
-                        Text("Personality Mode", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        Text("Personality Mode (Sensitive modes default OFF)", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(listOf("EVERYDAY", "WORK_FOCUS", "WARM_COMPANION", "QUIET")) { mode ->
+                            items(listOf("EVERYDAY", "WORK_FOCUS", "WARM_COMPANION", "QUIET", "AFFECTION", "ROMANTIC", "THEATRICAL")) { mode ->
                                 FilterChip(
                                     selected = embodimentState.personalityMode == mode,
                                     onClick = { onUpdateEmbodiment(org.json.JSONObject().put("personality_mode", mode)) },
                                     label = { Text(mode.replace("_", " "), fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text("Session Expiry Timer", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf(15 to "15m", 30 to "30m", 60 to "1h", 0 to "Manual")) { (mins, label) ->
+                                FilterChip(
+                                    selected = embodimentState.sessionDurationMin == mins,
+                                    onClick = {
+                                        onUpdateEmbodiment(
+                                            org.json.JSONObject().put(
+                                                "mode_controls",
+                                                org.json.JSONObject().put("session_duration_min", mins),
+                                            )
+                                        )
+                                    },
+                                    label = { Text(label, fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text("Optional Mode Intensity (User Opt-In)", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        val sliders = listOf(
+                            Triple("Affection", "affection_intensity", embodimentState.affectionIntensity),
+                            Triple("Romantic", "romantic_interest", embodimentState.romanticInterest),
+                            Triple("Flirting", "flirting_frequency", embodimentState.flirtingFrequency),
+                            Triple("Theatrical", "theatrical_intensity", embodimentState.theatricalIntensity),
+                        )
+                        sliders.forEach { (label, key, currentVal) ->
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(label, color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                                    Text("$currentVal%", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                                }
+                                Slider(
+                                    value = currentVal.toFloat(),
+                                    onValueChange = { newVal ->
+                                        onUpdateEmbodiment(
+                                            org.json.JSONObject().put(
+                                                "mode_controls",
+                                                org.json.JSONObject().put(key, newVal.toInt()),
+                                            )
+                                        )
+                                    },
+                                    valueRange = 0f..100f,
                                 )
                             }
                         }

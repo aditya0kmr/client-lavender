@@ -184,6 +184,7 @@ object MeshJsonParser {
     fun parseEmbodimentState(jsonStr: String): AadyaEmbodimentState {
         val obj = JSONObject(jsonStr)
         val neuro = obj.optJSONObject("neurochem") ?: JSONObject()
+        val mc = obj.optJSONObject("mode_controls") ?: JSONObject()
         val wardrobe = obj.optJSONObject("wardrobe") ?: JSONObject()
         val env = obj.optJSONObject("environment") ?: JSONObject()
         val cp = obj.optJSONObject("calling_prefs") ?: JSONObject()
@@ -203,6 +204,11 @@ object MeshJsonParser {
             noradrenalineSim = neuro.optDouble("noradrenaline_sim", 0.44).toFloat(),
             endorphinSim = neuro.optDouble("endorphin_sim", 0.55).toFloat(),
             cortisolSim = neuro.optDouble("cortisol_sim", 0.22).toFloat(),
+            affectionIntensity = mc.optInt("affection_intensity", 25),
+            romanticInterest = mc.optInt("romantic_interest", 0),
+            flirtingFrequency = mc.optInt("flirting_frequency", 0),
+            theatricalIntensity = mc.optInt("theatrical_intensity", 0),
+            sessionDurationMin = mc.optInt("session_duration_min", 0),
             currentOutfit = wardrobe.optString("current_outfit", "Basalt Tailored Blazer"),
             currentEnvironment = env.optString("current_environment", "Central Residence"),
             lighting = env.optString("lighting", "NEUTRAL_WARM"),
@@ -266,6 +272,11 @@ data class AadyaEmbodimentState(
     val noradrenalineSim: Float = 0.44f,
     val endorphinSim: Float = 0.55f,
     val cortisolSim: Float = 0.22f,
+    val affectionIntensity: Int = 25,
+    val romanticInterest: Int = 0,
+    val flirtingFrequency: Int = 0,
+    val theatricalIntensity: Int = 0,
+    val sessionDurationMin: Int = 0,
     val currentOutfit: String = "Basalt Tailored Blazer",
     val currentEnvironment: String = "Central Residence",
     val lighting: String = "NEUTRAL_WARM",
