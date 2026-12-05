@@ -181,6 +181,36 @@ object MeshJsonParser {
         return out
     }
 
+    fun parseEmbodimentState(jsonStr: String): AadyaEmbodimentState {
+        val obj = JSONObject(jsonStr)
+        val wardrobe = obj.optJSONObject("wardrobe") ?: JSONObject()
+        val env = obj.optJSONObject("environment") ?: JSONObject()
+        val cp = obj.optJSONObject("calling_prefs") ?: JSONObject()
+        val call = obj.optJSONObject("active_call") ?: JSONObject()
+        val catalogs = obj.optJSONObject("catalogs") ?: JSONObject()
+        val outfitsArr = catalogs.optJSONArray("outfits") ?: JSONArray()
+        val envsArr = catalogs.optJSONArray("environments") ?: JSONArray()
+        val outfits = (0 until outfitsArr.length()).map { outfitsArr.getString(it) }
+        val envs = (0 until envsArr.length()).map { envsArr.getJSONObject(it).optString("name", "") }.filter { it.isNotBlank() }
+        return AadyaEmbodimentState(
+            moodLabel = obj.optString("mood_label", "CALM"),
+            personalityMode = obj.optString("personality_mode", "EVERYDAY"),
+            intimateModeEnabled = obj.optBoolean("intimate_mode_enabled", false),
+            currentOutfit = wardrobe.optString("current_outfit", "Basalt Tailored Blazer"),
+            currentEnvironment = env.optString("current_environment", "Central Residence"),
+            lighting = env.optString("lighting", "NEUTRAL_WARM"),
+            callStatus = call.optString("status", "IDLE"),
+            userCanCall = cp.optBoolean("user_can_call", true),
+            aadyaCanInitiate = cp.optBoolean("aadya_can_initiate", false),
+            reminderCalls = cp.optBoolean("reminder_calls", true),
+            projectUpdateCalls = cp.optBoolean("project_update_calls", true),
+            voiceNotifications = cp.optBoolean("voice_notifications", true),
+            quietMode = cp.optBoolean("quiet_mode", false),
+            outfitOptions = outfits.ifEmpty { listOf("Basalt Tailored Blazer", "Warm Slate Lounge", "Crisp Studio Coat", "Minimal Evening Charcoal") },
+            environmentOptions = envs.ifEmpty { listOf("Central Residence", "Studio Daylight", "Evening Amber Lounge", "Deep Focus Study") },
+        )
+    }
+
     fun isMonotonicAdvance(lastSeq: Long, incomingSeq: Long): Boolean = incomingSeq > lastSeq
 }
 
@@ -190,4 +220,22 @@ data class MissionEntry(
     val targetAgent: String,
     val status: String,
     val resultSummary: String,
+)
+
+data class AadyaEmbodimentState(
+    val moodLabel: String = "CALM",
+    val personalityMode: String = "EVERYDAY",
+    val intimateModeEnabled: Boolean = false,
+    val currentOutfit: String = "Basalt Tailored Blazer",
+    val currentEnvironment: String = "Central Residence",
+    val lighting: String = "NEUTRAL_WARM",
+    val callStatus: String = "IDLE",
+    val userCanCall: Boolean = true,
+    val aadyaCanInitiate: Boolean = false,
+    val reminderCalls: Boolean = true,
+    val projectUpdateCalls: Boolean = true,
+    val voiceNotifications: Boolean = true,
+    val quietMode: Boolean = false,
+    val outfitOptions: List<String> = listOf("Basalt Tailored Blazer", "Warm Slate Lounge", "Crisp Studio Coat", "Minimal Evening Charcoal"),
+    val environmentOptions: List<String> = listOf("Central Residence", "Studio Daylight", "Evening Amber Lounge", "Deep Focus Study"),
 )

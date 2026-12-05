@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshAuthStore
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
     private val spectraChannels = mutableStateListOf<SpectraChannel>()
     private val missions = mutableStateListOf<MissionEntry>()
+    private var embodimentState by mutableStateOf(AadyaEmbodimentState())
     private var isVideoPlaying by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -127,6 +129,9 @@ class MainActivity : ComponentActivity() {
                     onToggleReducedMotion = { reducedMotion = !reducedMotion },
                     missions = missions,
                     onRefreshMissions = { refreshMissions() },
+                    embodimentState = embodimentState,
+                    onCallAction = { act -> handleCallAction(act) },
+                    onUpdateEmbodiment = { jsonPatch -> patchEmbodiment(jsonPatch) },
                     conversation = conversation,
                     agents = agents,
                     sentinelItems = sentinelItems,
@@ -245,6 +250,65 @@ class MainActivity : ComponentActivity() {
         refreshSentinel()
         refreshSpectra("")
         refreshMissions()
+        refreshEmbodiment()
+    }
+
+    private fun refreshEmbodiment() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchEmbodiment(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { st -> embodimentState = st }
+            }
+        }
+    }
+
+    private fun patchEmbodiment(patch: org.json.JSONObject) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.updateEmbodiment(pocoHost, bearerToken, patch)
+            runOnUiThread {
+                res.onSuccess { st -> embodimentState = st }
+                    .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun handleCallAction(action: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) {
+            voiceCaption = "Pair with POCO first to call AADYA"
+            return
+        }
+        ioExecutor.execute {
+            val res = meshClient.controlAadyaCall(pocoHost, bearerToken, action)
+            runOnUiThread {
+                res.onSuccess { st ->
+                    embodimentState = st
+                    when (action.lowercase()) {
+                        "start" -> {
+                            isTtsEnabled = true
+                            voiceCaption = "In Call with AADYA (${st.moodLabel})"
+                            triggerPtt()
+                        }
+                        "mute" -> {
+                            voiceController.bargeInStopAll()
+                            voiceCaption = "Call muted"
+                        }
+                        "unmute" -> {
+                            voiceCaption = "Call resumed"
+                            triggerPtt()
+                        }
+                        "end" -> {
+                            voiceController.bargeInStopAll()
+                            anhmsState = ANHMSCharacterState.IDLE
+                            voiceCaption = "Call ended"
+                        }
+                    }
+                }.onFailure { err ->
+                    voiceCaption = err.message ?: "Call action failed"
+                }
+            }
+        }
     }
 
     private fun refreshMissions() {

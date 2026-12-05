@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
@@ -79,6 +80,9 @@ fun LavenderShellScreen(
     onToggleReducedMotion: () -> Unit = {},
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
+    embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    onCallAction: (String) -> Unit = {},
+    onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     conversation: List<ConversationLine>,
     agents: List<AgentEntry>,
     sentinelItems: List<SentinelApprovalItem>,
@@ -113,6 +117,7 @@ fun LavenderShellScreen(
     var commandText by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMissionsDialog by remember { mutableStateOf(false) }
+    var showEmbodimentDialog by remember { mutableStateOf(false) }
     var newMissionText by remember { mutableStateOf("") }
     var selectedAgentProfile by remember { mutableStateOf<AgentEntry?>(null) }
 
@@ -158,6 +163,12 @@ fun LavenderShellScreen(
                             fontSize = 11.sp,
                         )
                         TextButton(
+                            onClick = { showEmbodimentDialog = true },
+                            modifier = Modifier.height(28.dp),
+                        ) {
+                            Text("Style", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        }
+                        TextButton(
                             onClick = {
                                 onRefreshMissions()
                                 showMissionsDialog = true
@@ -194,36 +205,71 @@ fun LavenderShellScreen(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         )
                     }
-                    Row(
+                    LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        OutlinedButton(onClick = onStartPushToTalk) {
-                            Text(
-                                if (isMicActive) "REC" else "PTT",
-                                color = if (isMicActive) LavenderPalette.SentinelCrimson else LavenderPalette.AadyaChampagne,
-                                fontSize = 11.sp,
-                            )
+                        item {
+                            if (embodimentState.callStatus == "IDLE") {
+                                Button(
+                                    onClick = { onCallAction("start") },
+                                    colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.VerifiedEmerald),
+                                ) {
+                                    Text("Call AADYA", color = LavenderPalette.Stage, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            onCallAction(if (embodimentState.callStatus == "MUTED") "unmute" else "mute")
+                                        },
+                                    ) {
+                                        Text(
+                                            if (embodimentState.callStatus == "MUTED") "Resume" else "Mute",
+                                            color = LavenderPalette.AadyaChampagne,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                    OutlinedButton(onClick = { onCallAction("end") }) {
+                                        Text("End Call", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                                    }
+                                }
+                            }
                         }
-                        OutlinedButton(onClick = onBargeInStop) {
-                            Text("Stop", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                        item {
+                            OutlinedButton(onClick = onStartPushToTalk) {
+                                Text(
+                                    if (isMicActive) "REC" else "PTT",
+                                    color = if (isMicActive) LavenderPalette.SentinelCrimson else LavenderPalette.AadyaChampagne,
+                                    fontSize = 11.sp,
+                                )
+                            }
                         }
-                        OutlinedButton(onClick = onTogglePttMode) {
-                            Text(
-                                if (usePocoOfflinePtt) "POCO" else "ROM",
-                                color = LavenderPalette.TextSecondary,
-                                fontSize = 11.sp,
-                            )
+                        item {
+                            OutlinedButton(onClick = onBargeInStop) {
+                                Text("Stop", color = LavenderPalette.SentinelCrimson, fontSize = 11.sp)
+                            }
                         }
-                        OutlinedButton(onClick = onToggleTts) {
-                            Text(
-                                if (isTtsEnabled) "TTS:ON" else "TTS:OFF",
-                                color = if (isTtsEnabled) LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
-                                fontSize = 11.sp,
-                            )
+                        item {
+                            OutlinedButton(onClick = onTogglePttMode) {
+                                Text(
+                                    if (usePocoOfflinePtt) "POCO" else "ROM",
+                                    color = LavenderPalette.TextSecondary,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                        item {
+                            OutlinedButton(onClick = onToggleTts) {
+                                Text(
+                                    if (isTtsEnabled) "TTS:ON" else "TTS:OFF",
+                                    color = if (isTtsEnabled) LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
+                                    fontSize = 11.sp,
+                                )
+                            }
                         }
                     }
                     LazyRow(
@@ -526,6 +572,109 @@ fun LavenderShellScreen(
             },
         )
     }
+
+    if (showEmbodimentDialog) {
+        AlertDialog(
+            onDismissRequest = { showEmbodimentDialog = false },
+            containerColor = LavenderPalette.SurfaceElevated,
+            title = {
+                Text(
+                    "AADYA · ${embodimentState.moodLabel} (${embodimentState.personalityMode})",
+                    color = LavenderPalette.AadyaChampagne,
+                    fontSize = 15.sp,
+                )
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.height(340.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item {
+                        Text("Personality Mode", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("EVERYDAY", "WORK_FOCUS", "WARM_COMPANION", "QUIET")) { mode ->
+                                FilterChip(
+                                    selected = embodimentState.personalityMode == mode,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("personality_mode", mode)) },
+                                    label = { Text(mode.replace("_", " "), fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text("Wardrobe: ${embodimentState.currentOutfit}", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(embodimentState.outfitOptions) { outfit ->
+                                FilterChip(
+                                    selected = embodimentState.currentOutfit == outfit,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("outfit", outfit)) },
+                                    label = { Text(outfit, fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text("Environment: ${embodimentState.currentEnvironment} (${embodimentState.lighting})", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(embodimentState.environmentOptions) { envName ->
+                                FilterChip(
+                                    selected = embodimentState.currentEnvironment == envName,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("environment", envName)) },
+                                    label = { Text(envName, fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text("Calling & Availability Control Panel", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        val toggles = listOf(
+                            Triple("User can call AADYA", "user_can_call", embodimentState.userCanCall),
+                            Triple("AADYA proactive calls", "aadya_can_initiate", embodimentState.aadyaCanInitiate),
+                            Triple("Reminder calls", "reminder_calls", embodimentState.reminderCalls),
+                            Triple("Project update calls", "project_update_calls", embodimentState.projectUpdateCalls),
+                            Triple("Voice notifications", "voice_notifications", embodimentState.voiceNotifications),
+                            Triple("Quiet mode", "quiet_mode", embodimentState.quietMode),
+                        )
+                        toggles.forEach { (label, key, value) ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(label, color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                                Switch(
+                                    checked = value,
+                                    onCheckedChange = { checked ->
+                                        onUpdateEmbodiment(
+                                            org.json.JSONObject().put(
+                                                "calling_prefs",
+                                                org.json.JSONObject().put(key, checked),
+                                            )
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUpdateEmbodiment(org.json.JSONObject().put("reset_to_everyday", true))
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.SentinelCrimson),
+                ) {
+                    Text("RESET TO EVERYDAY", color = LavenderPalette.TextPrimary, fontSize = 11.sp)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEmbodimentDialog = false }) {
+                    Text("Close", color = LavenderPalette.TextSecondary)
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -571,6 +720,9 @@ private fun AadyaHomePane(
     onToggleReducedMotion: () -> Unit = {},
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
+    embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    onCallAction: (String) -> Unit = {},
+    onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     activeHabitatTitle: String,
     activeAgentId: String,
     specialistPanel: SpecialistPanelData?,

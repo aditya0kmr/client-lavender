@@ -185,6 +185,50 @@ class MeshClient(
         }
     }
 
+    fun fetchEmbodiment(hostInput: String, bearerToken: String): Result<AadyaEmbodimentState> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/embodiment")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseEmbodimentState(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun updateEmbodiment(hostInput: String, bearerToken: String, patch: JSONObject): Result<AadyaEmbodimentState> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/embodiment")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(patch.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseEmbodimentState(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun controlAadyaCall(hostInput: String, bearerToken: String, action: String, reason: String = ""): Result<AadyaEmbodimentState> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val payload = JSONObject().put("action", action).put("reason", reason).toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/call")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("Call error: HTTP ${resp.code}")
+            val root = JSONObject(resp.body?.string().orEmpty())
+            MeshJsonParser.parseEmbodimentState(root.getJSONObject("state").toString())
+        }
+    }
+
     fun fetchSentinelPending(hostInput: String, bearerToken: String): Result<List<SentinelApprovalItem>> = runCatching {
         val base = normalizeBaseUrl(hostInput)
         require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
