@@ -59,4 +59,12 @@ class MeshModelsTest {
         assertEquals("AZ-110", list[0].agentId)
         assertEquals("AVAILABLE", list[0].lifecycle)
     }
+
+    @Test
+    fun offlineQueueBlocksSensitiveSentinelCommands() {
+        assertTrue(com.lavender.client.mesh.OfflineCommandQueue.canQueueOffline("remember check lights"))
+        assertFalse(com.lavender.client.mesh.OfflineCommandQueue.canQueueOffline("emergency_pause"))
+        assertFalse(com.lavender.client.mesh.OfflineCommandQueue.canQueueOffline("sentinel_deny:req-1"))
+        assertFalse(com.lavender.client.mesh.OfflineCommandQueue.canQueueOffline("   "))
+    }
 }

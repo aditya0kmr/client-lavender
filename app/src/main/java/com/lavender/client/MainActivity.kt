@@ -28,6 +28,7 @@ import com.lavender.client.mesh.MeshClient
 import com.lavender.client.mesh.MeshJsonParser
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.MissionEntry
+import com.lavender.client.mesh.OfflineCommandQueue
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.media.AmbientSoundscapePlayer
@@ -314,6 +315,9 @@ class MainActivity : ComponentActivity() {
                     runtimeState = state
                     anhmsState = ANHMSCharacterState.fromRuntime(state)
                     connectionError = err
+                    if (state == MeshRuntimeState.AVAILABLE) {
+                        flushOfflineQueue()
+                    }
                 }
             },
         )
@@ -539,6 +543,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun dispatchCommand(text: String) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) {
+            if (OfflineCommandQueue.canQueueOffline(text)) {
+                val count = OfflineCommandQueue.enqueue(this, text)
+                conversation.add(
+                    0,
+                    ConversationLine(
+                        speaker = "LOCAL",
+                        text = "Queued offline (#$count, will sync on connect): $text",
+                        stateTag = "OFFLINE_QUEUE",
+                    ),
+                )
+            }
+            return
+        }
         ioExecutor.execute {
             val res = meshClient.sendCommand(pocoHost, bearerToken, action = text)
             runOnUiThread {
@@ -555,7 +573,28 @@ class MainActivity : ComponentActivity() {
                     }
                 }.onFailure { err ->
                     connectionError = err.message
+                    if (OfflineCommandQueue.canQueueOffline(text) && err.message?.contains("401") != true && err.message?.contains("403") != true) {
+                        val count = OfflineCommandQueue.enqueue(this, text)
+                        conversation.add(
+                            0,
+                            ConversationLine(
+                                speaker = "LOCAL",
+                                text = "Offline (#$count queued): $text",
+                                stateTag = "OFFLINE_QUEUE",
+                            ),
+                        )
+                    }
                 }
+            }
+        }
+    }
+
+    private fun flushOfflineQueue() {
+        val pending = OfflineCommandQueue.drainAll(this)
+        if (pending.isEmpty() || pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            for (cmd in pending) {
+                meshClient.sendCommand(pocoHost, bearerToken, action = cmd)
             }
         }
     }

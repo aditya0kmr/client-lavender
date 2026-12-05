@@ -1,6 +1,8 @@
 package com.lavender.client.mesh
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import com.lavender.client.spatial.HabitatRepository
 import com.lavender.client.spatial.SpecialistPanelData
 import okhttp3.MediaType.Companion.toMediaType
@@ -58,6 +60,54 @@ object MeshAuthStore {
     }
 }
 
+object OfflineCommandQueue {
+    private const val PREFS_NAME = "lavender_offline_queue"
+    private const val KEY_ITEMS = "queued_commands"
+    private const val MAX_ITEMS = 25
+
+    fun canQueueOffline(action: String): Boolean {
+        val clean = action.trim().lowercase()
+        if (clean.isEmpty()) return false
+        if (clean == "emergency_pause" || clean.startsWith("sentinel_deny:")) return false
+        return true
+    }
+
+    @Synchronized
+    fun enqueue(context: Context, action: String): Int {
+        if (!canQueueOffline(action)) return size(context)
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val arr = runCatching { org.json.JSONArray(prefs.getString(KEY_ITEMS, "[]")) }.getOrElse { org.json.JSONArray() }
+        arr.put(action.trim())
+        val trimmed = org.json.JSONArray()
+        val start = maxOf(0, arr.length() - MAX_ITEMS)
+        for (i in start until arr.length()) {
+            trimmed.put(arr.getString(i))
+        }
+        prefs.edit().putString(KEY_ITEMS, trimmed.toString()).apply()
+        return trimmed.length()
+    }
+
+    @Synchronized
+    fun drainAll(context: Context): List<String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val arr = runCatching { org.json.JSONArray(prefs.getString(KEY_ITEMS, "[]")) }.getOrElse { org.json.JSONArray() }
+        val out = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val v = arr.optString(i, "").trim()
+            if (v.isNotEmpty()) out.add(v)
+        }
+        prefs.edit().putString(KEY_ITEMS, "[]").apply()
+        return out
+    }
+
+    @Synchronized
+    fun size(context: Context): Int {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val arr = runCatching { org.json.JSONArray(prefs.getString(KEY_ITEMS, "[]")) }.getOrElse { org.json.JSONArray() }
+        return arr.length()
+    }
+}
+
 class MeshClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
@@ -66,6 +116,11 @@ class MeshClient(
         .build()
 ) {
     private var activeWs: WebSocket? = null
+    @Volatile
+    private var manualDisconnect: Boolean = false
+    private var reconnectAttempt: Int = 0
+    private val reconnectHandler = Handler(Looper.getMainLooper())
+    private var pendingReconnect: Runnable? = null
 
     private fun normalizeBaseUrl(hostInput: String): String {
         val trimmed = hostInput.trim().trimEnd('/')
@@ -83,6 +138,16 @@ class MeshClient(
         onStateChange: (MeshRuntimeState, String?) -> Unit,
     ) {
         disconnect()
+        manualDisconnect = false
+        openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange)
+    }
+
+    private fun openWebSocketInternal(
+        hostInput: String,
+        bearerToken: String,
+        onEvent: (MeshEvent) -> Unit,
+        onStateChange: (MeshRuntimeState, String?) -> Unit,
+    ) {
         val base = normalizeBaseUrl(hostInput)
         if (base.isEmpty() || bearerToken.isBlank()) {
             onStateChange(MeshRuntimeState.DISCONNECTED, "Configure POCO host and Bearer token")
@@ -96,6 +161,7 @@ class MeshClient(
 
         activeWs = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                reconnectAttempt = 0
                 onStateChange(MeshRuntimeState.AVAILABLE, null)
             }
 
@@ -109,16 +175,50 @@ class MeshClient(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                onStateChange(MeshRuntimeState.DISCONNECTED, t.message ?: "Connection lost")
+                val msg = t.message ?: "Connection lost"
+                onStateChange(MeshRuntimeState.DISCONNECTED, msg)
+                val code = response?.code ?: 0
+                if (!manualDisconnect && code != 401 && code != 403) {
+                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange)
+                }
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 onStateChange(MeshRuntimeState.DISCONNECTED, reason.ifBlank { "Closed ($code)" })
+                if (!manualDisconnect && code != 1000 && code != 4401) {
+                    scheduleReconnect(hostInput, bearerToken, onEvent, onStateChange)
+                }
             }
         })
     }
 
+    private fun scheduleReconnect(
+        hostInput: String,
+        bearerToken: String,
+        onEvent: (MeshEvent) -> Unit,
+        onStateChange: (MeshRuntimeState, String?) -> Unit,
+    ) {
+        pendingReconnect?.let { reconnectHandler.removeCallbacks(it) }
+        val delayMs = when (reconnectAttempt) {
+            0 -> 2_000L
+            1 -> 4_000L
+            2 -> 8_000L
+            else -> 15_000L
+        }
+        reconnectAttempt = (reconnectAttempt + 1).coerceAtMost(4)
+        val task = Runnable {
+            if (!manualDisconnect) {
+                openWebSocketInternal(hostInput, bearerToken, onEvent, onStateChange)
+            }
+        }
+        pendingReconnect = task
+        reconnectHandler.postDelayed(task, delayMs)
+    }
+
     fun disconnect() {
+        manualDisconnect = true
+        pendingReconnect?.let { reconnectHandler.removeCallbacks(it) }
+        pendingReconnect = null
         activeWs?.close(1000, "Client closed")
         activeWs = null
     }
