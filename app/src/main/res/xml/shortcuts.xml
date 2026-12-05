@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="call_aadya"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_call_aadya_short"
+        android:shortcutLongLabel="@string/shortcut_call_aadya_long">
+        <intent
+            android:action="com.lavender.client.ACTION_CALL_AADYA"
+            android:targetPackage="com.lavender.client"
+            android:targetClass="com.lavender.client.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import com.lavender.client.device.DeviceHealthSnapshot
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.CallHistoryEntry
@@ -85,10 +86,13 @@ fun LavenderShellScreen(
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
     callHistory: List<CallHistoryEntry> = emptyList(),
+    deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
+    onOpenSystemDialer: (String) -> Boolean = { false },
+    onRefreshDeviceHealth: () -> Unit = {},
     conversation: List<ConversationLine>,
     agents: List<AgentEntry>,
     sentinelItems: List<SentinelApprovalItem>,
@@ -125,6 +129,7 @@ fun LavenderShellScreen(
     var showMissionsDialog by remember { mutableStateOf(false) }
     var showEmbodimentDialog by remember { mutableStateOf(false) }
     var newMissionText by remember { mutableStateOf("") }
+    var dialerNumber by remember { mutableStateOf("") }
     var selectedAgentProfile by remember { mutableStateOf<AgentEntry?>(null) }
     var callDurationSec by remember { mutableStateOf(0) }
 
@@ -200,7 +205,10 @@ fun LavenderShellScreen(
                             Text("Missions", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
                         }
                         TextButton(
-                            onClick = { showSettingsDialog = true },
+                            onClick = {
+                                onRefreshDeviceHealth()
+                                showSettingsDialog = true
+                            },
                             modifier = Modifier.height(28.dp),
                         ) {
                             Text("Settings", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
@@ -503,6 +511,14 @@ fun LavenderShellScreen(
                         color = LavenderPalette.TextSecondary,
                         fontSize = 12.sp,
                     )
+                    val batText = if (deviceHealth.batteryPct >= 0) "${deviceHealth.batteryPct}% (${if (deviceHealth.isCharging) "Charging" else "Battery"})" else "UNKNOWN"
+                    val tempText = if (deviceHealth.temperatureC > 0f) "${"%.1f".format(deviceHealth.temperatureC)}°C" else "UNKNOWN"
+                    Text(
+                        "Device Health: $batText · Temp: $tempText" +
+                            (deviceHealth.reason?.let { "\n3D Guard: $it" } ?: ""),
+                        color = if (deviceHealth.shouldThrottle3d) LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
+                        fontSize = 12.sp,
+                    )
                     Text(
                         "Security: Read-only spatial client. R4/R5 Argon2id approvals run on POCO only.",
                         color = LavenderPalette.SentinelCrimson,
@@ -800,6 +816,26 @@ fun LavenderShellScreen(
                             }
                         }
                     }
+                    item {
+                        Text("System Cellular Dialer (User Confirms)", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = dialerNumber,
+                                onValueChange = { dialerNumber = it },
+                                placeholder = { Text("Phone number…", fontSize = 12.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(onClick = { onOpenSystemDialer(dialerNumber) }) {
+                                Text("Dialer", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -866,10 +902,13 @@ private fun AadyaHomePane(
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
     callHistory: List<CallHistoryEntry> = emptyList(),
+    deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
+    onOpenSystemDialer: (String) -> Boolean = { false },
+    onRefreshDeviceHealth: () -> Unit = {},
     activeHabitatTitle: String,
     activeAgentId: String,
     specialistPanel: SpecialistPanelData?,

@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lavender.client.mesh.ANHMSCharacterState
+import com.lavender.client.device.CellularCallAdapter
+import com.lavender.client.device.DeviceHealthPolicy
+import com.lavender.client.device.DeviceHealthSnapshot
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.CallHistoryEntry
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private val missions = mutableStateListOf<MissionEntry>()
     private val callHistory = mutableStateListOf<CallHistoryEntry>()
     private var embodimentState by mutableStateOf(AadyaEmbodimentState())
+    private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,6 +121,10 @@ class MainActivity : ComponentActivity() {
         if (savedAuth != null) {
             connectAndSync()
         }
+        refreshDeviceHealth()
+        if (intent?.action == "com.lavender.client.ACTION_CALL_AADYA") {
+            handleCallAction("start")
+        }
         setContent {
             LavenderTheme {
                 LavenderShellScreen(
@@ -133,10 +141,13 @@ class MainActivity : ComponentActivity() {
                     onRefreshMissions = { refreshMissions() },
                     embodimentState = embodimentState,
                     callHistory = callHistory,
+                    deviceHealth = deviceHealth,
                     onCallAction = { act -> handleCallAction(act) },
                     onUpdateEmbodiment = { jsonPatch -> patchEmbodiment(jsonPatch) },
                     onRefreshCallHistory = { refreshCallHistory() },
                     onClearCallHistory = { clearCallHistory() },
+                    onOpenSystemDialer = { num -> CellularCallAdapter.openSystemDialer(this, num) },
+                    onRefreshDeviceHealth = { refreshDeviceHealth() },
                     conversation = conversation,
                     agents = agents,
                     sentinelItems = sentinelItems,
@@ -258,6 +269,15 @@ class MainActivity : ComponentActivity() {
         refreshMissions()
         patchEmbodiment(org.json.JSONObject().put("session_started", true))
         refreshCallHistory()
+    }
+
+    private fun refreshDeviceHealth() {
+        val snap = DeviceHealthPolicy.readSnapshot(this)
+        deviceHealth = snap
+        if (snap.shouldThrottle3d && is3dModeEnabled) {
+            is3dModeEnabled = false
+            connectionError = snap.reason
+        }
     }
 
     private fun refreshCallHistory() {
