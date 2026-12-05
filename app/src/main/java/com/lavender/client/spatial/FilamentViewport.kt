@@ -81,6 +81,7 @@ fun FilamentViewport(
     activeAgentId: String = "AZ-001",
     reducedMotion: Boolean = false,
     environmentLighting: String = "NEUTRAL_WARM",
+    bodyPreset: String = "original",
     onAutoFallbackTo2D: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -138,6 +139,7 @@ fun FilamentViewport(
         holder.currentDirective = directive
         holder.reducedMotion = reducedMotion
         holder.environmentLighting = environmentLighting
+        holder.bodyPreset = bodyPreset
         holder.cameraZoom = cameraZoom
         holder.cameraYawRad = cameraYawRad
         holder.cameraPitchRad = cameraPitchRad
@@ -329,6 +331,7 @@ private class FilamentSceneHolder(private val context: Context) {
     var cameraPitchRad: Float = 0.0f
     var reducedMotion: Boolean = false
     var environmentLighting: String = "NEUTRAL_WARM"
+    var bodyPreset: String = "original"
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -913,6 +916,16 @@ private class FilamentSceneHolder(private val context: Context) {
         val cosY = kotlin.math.cos(motion.yawRad)
         val sinY = kotlin.math.sin(motion.yawRad)
 
+        val (bx, by, bz) = when (bodyPreset) {
+            "petite" -> Triple(0.94f, 0.94f, 0.94f)
+            "athletic" -> Triple(1.03f, 1.01f, 1.00f)
+            "curvy" -> Triple(1.06f, 1.00f, 1.06f)
+            else -> Triple(1.00f, 1.00f, 1.00f)
+        }
+        val sx = baseScale * bx
+        val sy = baseScale * by
+        val sz = baseScale * bz
+
         if (animator.animationCount > 0) {
             val idleIdx = AnimationClipResolver.resolveClipIndex(ANHMSCharacterState.IDLE, clipNames)
             val targetIdx = AnimationClipResolver.resolveClipIndex(d.anhmsState, clipNames)
@@ -930,9 +943,9 @@ private class FilamentSceneHolder(private val context: Context) {
                 tm.setTransform(
                     rootTi,
                     floatArrayOf(
-                        baseScale * cosY, 0f, -baseScale * sinY, 0f,
-                        0f, baseScale, 0f, 0f,
-                        baseScale * sinY, 0f, baseScale * cosY, 0f,
+                        sx * cosY, 0f, -sz * sinY, 0f,
+                        0f, sy, 0f, 0f,
+                        sx * sinY, 0f, sz * cosY, 0f,
                         0f, baseTranslateY + 0.16f + motion.bobY * 0.5f, 0.2f, 1f,
                     ),
                 )
@@ -942,9 +955,9 @@ private class FilamentSceneHolder(private val context: Context) {
             tm.setTransform(
                 rootTi,
                 floatArrayOf(
-                    baseScale * cosY, 0f, -baseScale * sinY, 0f,
-                    0f, baseScale, 0f, 0f,
-                    baseScale * sinY, 0f, baseScale * cosY, 0f,
+                    sx * cosY, 0f, -sz * sinY, 0f,
+                    0f, sy, 0f, 0f,
+                    sx * sinY, 0f, sz * cosY, 0f,
                     0f, baseTranslateY + 0.16f + motion.bobY, 0.2f, 1f,
                 ),
             )

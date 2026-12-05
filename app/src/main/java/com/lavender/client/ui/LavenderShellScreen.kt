@@ -721,6 +721,31 @@ fun LavenderShellScreen(
                         }
                     }
                     item {
+                        Text("Body Preset & Face Lock", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(listOf("original", "petite", "athletic", "curvy")) { preset ->
+                                FilterChip(
+                                    selected = embodimentState.bodyPreset == preset,
+                                    onClick = { onUpdateEmbodiment(org.json.JSONObject().put("body_preset", preset)) },
+                                    label = { Text(preset.replaceFirstChar { it.uppercase() }, fontSize = 11.sp) },
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Lock Canonical Face Identity", color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                            Switch(
+                                checked = embodimentState.faceIdentityLock,
+                                onCheckedChange = { locked ->
+                                    onUpdateEmbodiment(org.json.JSONObject().put("face_identity_lock", locked))
+                                },
+                            )
+                        }
+                    }
+                    item {
                         Text("Environment: ${embodimentState.currentEnvironment} (${embodimentState.lighting})", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(embodimentState.environmentOptions) { envName ->

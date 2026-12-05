@@ -201,6 +201,7 @@ class MainActivity : ComponentActivity() {
                             activeAgentId = activeAgentId,
                             reducedMotion = reducedMotion,
                             environmentLighting = embodimentState.lighting,
+                            bodyPreset = embodimentState.bodyPreset,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason

@@ -185,6 +185,7 @@ object MeshJsonParser {
         val obj = JSONObject(jsonStr)
         val neuro = obj.optJSONObject("neurochem") ?: JSONObject()
         val mc = obj.optJSONObject("mode_controls") ?: JSONObject()
+        val app = obj.optJSONObject("appearance") ?: JSONObject()
         val wardrobe = obj.optJSONObject("wardrobe") ?: JSONObject()
         val env = obj.optJSONObject("environment") ?: JSONObject()
         val cp = obj.optJSONObject("calling_prefs") ?: JSONObject()
@@ -209,6 +210,9 @@ object MeshJsonParser {
             flirtingFrequency = mc.optInt("flirting_frequency", 0),
             theatricalIntensity = mc.optInt("theatrical_intensity", 0),
             sessionDurationMin = mc.optInt("session_duration_min", 0),
+            bodyPreset = app.optString("body_preset", "original"),
+            hairStyle = app.optString("hair_style", "Natural Waves"),
+            faceIdentityLock = app.optBoolean("face_identity_lock", true),
             currentOutfit = wardrobe.optString("current_outfit", "Basalt Tailored Blazer"),
             currentEnvironment = env.optString("current_environment", "Central Residence"),
             lighting = env.optString("lighting", "NEUTRAL_WARM"),
@@ -277,6 +281,9 @@ data class AadyaEmbodimentState(
     val flirtingFrequency: Int = 0,
     val theatricalIntensity: Int = 0,
     val sessionDurationMin: Int = 0,
+    val bodyPreset: String = "original",
+    val hairStyle: String = "Natural Waves",
+    val faceIdentityLock: Boolean = true,
     val currentOutfit: String = "Basalt Tailored Blazer",
     val currentEnvironment: String = "Central Residence",
     val lighting: String = "NEUTRAL_WARM",
