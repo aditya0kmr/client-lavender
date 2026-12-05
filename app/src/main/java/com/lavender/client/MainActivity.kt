@@ -17,6 +17,8 @@ import com.lavender.client.device.DeviceHealthSnapshot
 import com.lavender.client.mesh.AadyaEmbodimentState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.CallHistoryEntry
+import com.lavender.client.mesh.PersonalityState
+import com.lavender.client.mesh.ScheduledCommEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshAuthStore
 import com.lavender.client.mesh.MeshClient
@@ -76,6 +78,8 @@ class MainActivity : ComponentActivity() {
     private val missions = mutableStateListOf<MissionEntry>()
     private val callHistory = mutableStateListOf<CallHistoryEntry>()
     private var embodimentState by mutableStateOf(AadyaEmbodimentState())
+    private var personalityState by mutableStateOf(PersonalityState())
+    private val scheduledComms = mutableStateListOf<ScheduledCommEntry>()
     private var deviceHealth by mutableStateOf(DeviceHealthSnapshot(-1, false, 0f, false, null))
     private var isVideoPlaying by mutableStateOf(false)
 
@@ -140,10 +144,15 @@ class MainActivity : ComponentActivity() {
                     missions = missions,
                     onRefreshMissions = { refreshMissions() },
                     embodimentState = embodimentState,
+                    personalityState = personalityState,
+                    scheduledComms = scheduledComms,
                     callHistory = callHistory,
                     deviceHealth = deviceHealth,
                     onCallAction = { act -> handleCallAction(act) },
                     onUpdateEmbodiment = { jsonPatch -> patchEmbodiment(jsonPatch) },
+                    onUpdatePersonality = { body -> evolveOrRollbackPersonality(body) },
+                    onRefreshSchedule = { refreshSchedule() },
+                    onScheduleComm = { kind, msg, delaySec -> scheduleProactiveComm(kind, msg, delaySec) },
                     onRefreshCallHistory = { refreshCallHistory() },
                     onClearCallHistory = { clearCallHistory() },
                     onOpenSystemDialer = { num -> CellularCallAdapter.openSystemDialer(this, num) },
@@ -269,6 +278,8 @@ class MainActivity : ComponentActivity() {
         refreshSpectra("")
         refreshMissions()
         patchEmbodiment(org.json.JSONObject().put("session_started", true))
+        refreshPersonality()
+        refreshSchedule()
         refreshCallHistory()
     }
 
@@ -300,6 +311,51 @@ class MainActivity : ComponentActivity() {
             val res = meshClient.clearCallHistory(pocoHost, bearerToken)
             runOnUiThread {
                 res.onSuccess { callHistory.clear() }
+            }
+        }
+    }
+
+    private fun refreshPersonality() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchPersonality(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { state -> personalityState = state }
+            }
+        }
+    }
+
+    private fun evolveOrRollbackPersonality(body: org.json.JSONObject) {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.postPersonality(pocoHost, bearerToken, body)
+            runOnUiThread {
+                res.onSuccess { refreshPersonality() }
+                    .onFailure { err -> connectionError = err.message }
+            }
+        }
+    }
+
+    private fun refreshSchedule() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchSchedule(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    scheduledComms.clear()
+                    scheduledComms.addAll(list)
+                }
+            }
+        }
+    }
+
+    private fun scheduleProactiveComm(kind: String, message: String, delaySec: Int = 0) {
+        if (pocoHost.isBlank() || bearerToken.isBlank() || message.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.scheduleComm(pocoHost, bearerToken, kind, message, delaySec)
+            runOnUiThread {
+                res.onSuccess { refreshSchedule() }
+                    .onFailure { err -> connectionError = err.message }
             }
         }
     }

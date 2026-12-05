@@ -256,6 +256,61 @@ class MeshClient(
         }
     }
 
+    fun fetchPersonality(hostInput: String, bearerToken: String): Result<PersonalityState> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/personality")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parsePersonalityState(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun postPersonality(hostInput: String, bearerToken: String, body: JSONObject): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/personality")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
+
+    fun fetchSchedule(hostInput: String, bearerToken: String): Result<List<ScheduledCommEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/schedule")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseScheduledComms(resp.body?.string().orEmpty())
+        }
+    }
+
+    fun scheduleComm(hostInput: String, bearerToken: String, kind: String, message: String, delaySec: Int = 0): Result<Unit> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val payload = JSONObject().put("kind", kind).put("message", message).put("delay_sec", delaySec).toString()
+        val req = Request.Builder()
+            .url("$base/api/mesh/aadya/schedule")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+        }
+    }
+
     fun fetchSentinelPending(hostInput: String, bearerToken: String): Result<List<SentinelApprovalItem>> = runCatching {
         val base = normalizeBaseUrl(hostInput)
         require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }

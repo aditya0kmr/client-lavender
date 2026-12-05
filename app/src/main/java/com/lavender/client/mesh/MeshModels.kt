@@ -247,8 +247,72 @@ object MeshJsonParser {
         return out
     }
 
+    fun parsePersonalityState(jsonStr: String): PersonalityState {
+        val obj = JSONObject(jsonStr)
+        val traitsObj = obj.optJSONObject("traits") ?: JSONObject()
+        val traits = linkedMapOf<String, Float>()
+        val keys = traitsObj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            traits[k] = traitsObj.optDouble(k, 50.0).toFloat()
+        }
+        val histArr = obj.optJSONArray("history") ?: JSONArray()
+        val history = ArrayList<PersonalityHistoryEntry>(histArr.length())
+        for (i in 0 until histArr.length()) {
+            val h = histArr.getJSONObject(i)
+            history.add(
+                PersonalityHistoryEntry(
+                    id = h.optLong("id", 0L),
+                    trait = h.optString("trait", ""),
+                    oldVal = h.optDouble("old_val", 0.0).toFloat(),
+                    newVal = h.optDouble("new_val", 0.0).toFloat(),
+                    reason = h.optString("reason", ""),
+                )
+            )
+        }
+        return PersonalityState(traits = traits, history = history)
+    }
+
+    fun parseScheduledComms(jsonStr: String): List<ScheduledCommEntry> {
+        val obj = JSONObject(jsonStr)
+        val arr = obj.optJSONArray("scheduled") ?: JSONArray()
+        val out = ArrayList<ScheduledCommEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                ScheduledCommEntry(
+                    id = item.optLong("id", 0L),
+                    kind = item.optString("kind", "MESSAGE"),
+                    message = item.optString("message", ""),
+                    status = item.optString("status", "PENDING"),
+                )
+            )
+        }
+        return out
+    }
+
     fun isMonotonicAdvance(lastSeq: Long, incomingSeq: Long): Boolean = incomingSeq > lastSeq
 }
+
+data class PersonalityHistoryEntry(
+    val id: Long,
+    val trait: String,
+    val oldVal: Float,
+    val newVal: Float,
+    val reason: String,
+)
+
+data class PersonalityState(
+    val traits: Map<String, Float> = emptyMap(),
+    val history: List<PersonalityHistoryEntry> = emptyList(),
+)
+
+data class ScheduledCommEntry(
+    val id: Long,
+    val kind: String,
+    val message: String,
+    val status: String,
+)
 
 data class CallHistoryEntry(
     val callId: String,

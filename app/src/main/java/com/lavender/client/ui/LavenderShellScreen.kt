@@ -56,6 +56,8 @@ import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
 import com.lavender.client.mesh.MissionEntry
+import com.lavender.client.mesh.PersonalityState
+import com.lavender.client.mesh.ScheduledCommEntry
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.media.SpectraMediaPanel
@@ -85,10 +87,15 @@ fun LavenderShellScreen(
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    personalityState: PersonalityState = PersonalityState(),
+    scheduledComms: List<ScheduledCommEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
+    onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
+    onRefreshSchedule: () -> Unit = {},
+    onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
@@ -630,6 +637,8 @@ fun LavenderShellScreen(
     }
 
     if (showEmbodimentDialog) {
+        var proactiveKind by remember { mutableStateOf("MESSAGE") }
+        var proactiveMsg by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showEmbodimentDialog = false },
             containerColor = LavenderPalette.SurfaceElevated,
@@ -861,6 +870,125 @@ fun LavenderShellScreen(
                             }
                         }
                     }
+                    item {
+                        Text("Evolving Personality Traits (Phase 1)", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        if (personalityState.traits.isEmpty()) {
+                            Text("Syncing personality traits…", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                personalityState.traits.entries.take(6).forEach { (trait, value) ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            "${trait.replace("_", " ")}: ${value.toInt()}",
+                                            color = LavenderPalette.TextPrimary,
+                                            fontSize = 11.sp,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            OutlinedButton(onClick = {
+                                                onUpdatePersonality(
+                                                    org.json.JSONObject()
+                                                        .put("trait", trait)
+                                                        .put("delta", -2)
+                                                        .put("reason", "user_lavender_adjust"),
+                                                )
+                                            }) {
+                                                Text("-2", color = LavenderPalette.TextSecondary, fontSize = 10.sp)
+                                            }
+                                            OutlinedButton(onClick = {
+                                                onUpdatePersonality(
+                                                    org.json.JSONObject()
+                                                        .put("trait", trait)
+                                                        .put("delta", 2)
+                                                        .put("reason", "user_lavender_adjust"),
+                                                )
+                                            }) {
+                                                Text("+2", color = LavenderPalette.AadyaChampagne, fontSize = 10.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                personalityState.history.firstOrNull()?.let { latest ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            "Last: ${latest.trait} ${latest.oldVal.toInt()}→${latest.newVal.toInt()} (${latest.reason})",
+                                            color = LavenderPalette.TextSecondary,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(onClick = {
+                                            onUpdatePersonality(org.json.JSONObject().put("rollback_id", latest.id))
+                                        }) {
+                                            Text("Rollback", color = LavenderPalette.SentinelCrimson, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Proactive Schedule (Phase 5)", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                            TextButton(onClick = onRefreshSchedule) {
+                                Text("Refresh", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("MESSAGE", "CALL").forEach { kind ->
+                                FilterChip(
+                                    selected = proactiveKind == kind,
+                                    onClick = { proactiveKind = kind },
+                                    label = { Text(kind, fontSize = 10.sp) },
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = proactiveMsg,
+                                onValueChange = { proactiveMsg = it },
+                                placeholder = { Text("Proactive check-in…", fontSize = 12.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    if (proactiveMsg.isNotBlank()) {
+                                        onScheduleComm(proactiveKind, proactiveMsg.trim(), 0)
+                                        proactiveMsg = ""
+                                    }
+                                },
+                            ) {
+                                Text("Queue", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                            }
+                        }
+                        scheduledComms.take(4).forEach { item ->
+                            Text(
+                                "#${item.id} · ${item.kind} [${item.status}]: ${item.message}",
+                                color = LavenderPalette.TextSecondary,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -926,10 +1054,15 @@ private fun AadyaHomePane(
     missions: List<MissionEntry> = emptyList(),
     onRefreshMissions: () -> Unit = {},
     embodimentState: AadyaEmbodimentState = AadyaEmbodimentState(),
+    personalityState: PersonalityState = PersonalityState(),
+    scheduledComms: List<ScheduledCommEntry> = emptyList(),
     callHistory: List<CallHistoryEntry> = emptyList(),
     deviceHealth: DeviceHealthSnapshot = DeviceHealthSnapshot(-1, false, 0f, false, null),
     onCallAction: (String) -> Unit = {},
     onUpdateEmbodiment: (org.json.JSONObject) -> Unit = {},
+    onUpdatePersonality: (org.json.JSONObject) -> Unit = {},
+    onRefreshSchedule: () -> Unit = {},
+    onScheduleComm: (String, String, Int) -> Unit = { _, _, _ -> },
     onRefreshCallHistory: () -> Unit = {},
     onClearCallHistory: () -> Unit = {},
     onOpenSystemDialer: (String) -> Boolean = { false },
