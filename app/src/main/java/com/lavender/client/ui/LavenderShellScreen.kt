@@ -554,6 +554,24 @@ fun LavenderShellScreen(
                         color = if (deviceHealth.shouldThrottle3d) LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
                         fontSize = 12.sp,
                     )
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val queuedCount = com.lavender.client.mesh.OfflineCommandQueue.size(ctx)
+                    Text(
+                        "Offline Queue: $queuedCount pending",
+                        color = LavenderPalette.TextSecondary,
+                        fontSize = 11.sp,
+                    )
+                    OutlinedButton(onClick = {
+                        runCatching {
+                            val intent = android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${ctx.packageName}"),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            ctx.startActivity(intent)
+                        }
+                    }) {
+                        Text("MIUI / App Permissions", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                    }
                     Text(
                         "Security: Read-only spatial client. R4/R5 Argon2id approvals run on POCO only.",
                         color = LavenderPalette.SentinelCrimson,
