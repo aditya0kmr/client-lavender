@@ -321,6 +321,8 @@ private class FilamentSceneHolder(private val context: Context) {
     private var clipNames: List<String> = emptyList()
     private var baseScale: Float = 1.0f
     private var baseTranslateY: Float = 0.0f
+    private var cachedRootTi: Int = 0
+    private var morphTargetsCache: List<Triple<Int, IntArray, FloatArray>> = emptyList()
     private var running = false
     private var destroyed = false
     private var lastRenderNs = 0L
@@ -349,6 +351,13 @@ private class FilamentSceneHolder(private val context: Context) {
     init {
         view.scene = scene
         view.camera = camera
+        view.antiAliasing = View.AntiAliasing.NONE
+        view.dithering = View.Dithering.NONE
+        view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
+            enabled = true
+            minScale = 0.75f
+            maxScale = 1.0f
+        }
         renderer.clearOptions = Renderer.ClearOptions().apply {
             clear = true
             clearColor = floatArrayOf(0.012f, 0.016f, 0.028f, 1.0f) // Rich obsidian-indigo studio backdrop
@@ -701,6 +710,32 @@ private class FilamentSceneHolder(private val context: Context) {
             baseTranslateY = -minY * baseScale + if (activeTier == AssetTier.EXTERNAL_VERIFIED) 0.42f else 0.0f
         }
 
+        val tm = engine.transformManager
+        cachedRootTi = tm.getInstance(loaded.root)
+        if (cachedRootTi == 0) {
+            tm.create(loaded.root)
+            cachedRootTi = tm.getInstance(loaded.root)
+        }
+        val rm = engine.renderableManager
+        val cachedMorphs = ArrayList<Triple<Int, IntArray, FloatArray>>()
+        for (ent in loaded.entities) {
+            val names = loaded.getMorphTargetNames(ent)
+            if (names.isEmpty()) continue
+            val ri = rm.getInstance(ent)
+            if (ri == 0) continue
+            val roles = IntArray(names.size) { idx ->
+                val n = names[idx].lowercase()
+                when {
+                    "jawopen" in n || "mouthopen" in n -> 1
+                    "eyeblink" in n -> 2
+                    "mouthsmile" in n -> 3
+                    else -> 0
+                }
+            }
+            cachedMorphs.add(Triple(ri, roles, FloatArray(names.size)))
+        }
+        morphTargetsCache = cachedMorphs
+
         Log.i("FilamentViewport", "Loaded ${activeTier.tag} (rawH=$rawHeight, scale=$baseScale) with ${clipNames.size} clips: $clipNames")
     }
 
@@ -924,11 +959,7 @@ private class FilamentSceneHolder(private val context: Context) {
 
         val charAsset = characterAsset ?: return
         val tm = engine.transformManager
-        var rootTi = tm.getInstance(charAsset.root)
-        if (rootTi == 0) {
-            tm.create(charAsset.root)
-            rootTi = tm.getInstance(charAsset.root)
-        }
+        val rootTi = cachedRootTi
         val animator = charAsset.instance.animator
 
         if (!d.isPaused && !reducedMotion) {
@@ -990,6 +1021,7 @@ private class FilamentSceneHolder(private val context: Context) {
     }
 
     private fun applyMorphBlendshapes(asset: FilamentAsset, state: ANHMSCharacterState) {
+        if (morphTargetsCache.isEmpty()) return
         val rm = engine.renderableManager
         val blinkPhase = animElapsedSec % 4.2f
         val blinkWeight = if (!reducedMotion && blinkPhase > 4.05f) 1.0f else 0.0f
@@ -998,17 +1030,12 @@ private class FilamentSceneHolder(private val context: Context) {
             "WARM", "AFFECTIONATE", "ROMANTIC", "PLAYFUL", "ENERGIZED" -> 0.45f
             else -> 0.15f
         }
-        for (ent in asset.entities) {
-            val names = asset.getMorphTargetNames(ent)
-            if (names.isEmpty()) continue
-            val ri = rm.getInstance(ent)
-            if (ri == 0) continue
-            val weights = FloatArray(names.size) { idx ->
-                val n = names[idx].lowercase()
-                when {
-                    "jawopen" in n || "mouthopen" in n -> jawWeight
-                    "eyeblink" in n -> blinkWeight
-                    "mouthsmile" in n -> smileWeight
+        for ((ri, roles, weights) in morphTargetsCache) {
+            for (i in roles.indices) {
+                weights[i] = when (roles[i]) {
+                    1 -> jawWeight
+                    2 -> blinkWeight
+                    3 -> smileWeight
                     else -> 0f
                 }
             }
