@@ -20,7 +20,7 @@ data class SpecialistPanelData(
 object HabitatRepository {
     val PILOT_IDS = setOf(
         "AZ-001", "AZ-005", "AZ-006", "AZ-015", "AZ-023",
-        "AZ-034", "AZ-037", "AZ-039", "AZ-056", "AZ-106",
+        "AZ-034", "AZ-037", "AZ-039", "AZ-056", "AZ-059", "AZ-060", "AZ-106",
     )
 
     fun parseManifest(jsonStr: String): HabitatManifest {
@@ -76,6 +76,16 @@ object HabitatRepository {
                 metrics.add("Graph Mode" to "Tri-Node MESH")
                 metrics.add("State" to obj.optString("state", "UNKNOWN"))
                 metrics.add("Seq" to obj.opt("seq")?.toString().orEmpty().ifBlank { "UNKNOWN" })
+            }
+            "AZ-059" -> {
+                val localReady = obj.optBoolean("local_ready", false)
+                metrics.add("Local LLM" to if (localReady) "READY" else "FALLBACK")
+                metrics.add("Soul Lock" to obj.optString("soul_status", "UNKNOWN"))
+            }
+            "AZ-060" -> {
+                val count = obj.optJSONArray("channels")?.length()?.toString() ?: "UNKNOWN"
+                metrics.add("Channels" to count)
+                metrics.add("Router" to "RapidFuzz <50ms")
             }
             "AZ-106" -> {
                 metrics.add("Surface" to "Lavender Mobile")

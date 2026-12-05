@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-059",
+  "name": "SOVEREIGN NEURAL",
+  "habitat_title": "Privacy-Gated Multi-Engine AI Router",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/router/health",
+  "zones": {
+    "PRESENCE": { "label": "Neural Core", "summary": "Local-first inference & privacy gate" },
+    "WORK": { "label": "Failover Bus", "summary": "Local weights & waterfall provider health" },
+    "INFORMATION": { "label": "Soul & Guard", "summary": "Soul integrity & FINANCE-LOCK status" }
+  }
+}

@@ -584,6 +584,30 @@ object HabitatProfiles {
             workFocus = "Entity & Dependency Graph",
             infoFocus = "Live MESH Topology",
         )
+        "AZ-059" -> HabitatProfile(
+            agentId = "AZ-059",
+            title = "Privacy-Gated Multi-Engine AI Router",
+            archetype = HabitatArchetype.KNOWLEDGE_GRAPH,
+            keyColorRgb = floatArrayOf(0.90f, 0.86f, 1.0f),
+            keyIntensity = 84_000f,
+            rimColorRgb = floatArrayOf(0.65f, 0.55f, 0.98f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.65f, 0.55f, 0.98f),
+            workFocus = "Local-First Inference Cascade",
+            infoFocus = "Privacy Gate & Soul Integrity",
+        )
+        "AZ-060" -> HabitatProfile(
+            agentId = "AZ-060",
+            title = "Fast-Path Intent & Stream Router",
+            archetype = HabitatArchetype.ENGINEERING_WORKSHOP,
+            keyColorRgb = floatArrayOf(1.0f, 0.86f, 0.92f),
+            keyIntensity = 86_000f,
+            rimColorRgb = floatArrayOf(0.96f, 0.45f, 0.71f),
+            rimIntensity = 48_000f,
+            accentColorRgb = floatArrayOf(0.96f, 0.45f, 0.71f),
+            workFocus = "RapidFuzz Channel Index",
+            infoFocus = "Live Stream Directory",
+        )
         "AZ-106" -> HabitatProfile(
             agentId = "AZ-106",
             title = "Geospatial Telemetry Surface",

@@ -1,0 +1,12 @@
+{
+  "agent_id": "AZ-060",
+  "name": "SPECTRA",
+  "habitat_title": "Fast-Path Intent & Stream Router",
+  "accent_hex": "#F472B6",
+  "endpoint": "/api/mesh/spectra/channels?q=",
+  "zones": {
+    "PRESENCE": { "label": "Stream Deck", "summary": "Live media & intent channel anchor" },
+    "WORK": { "label": "Index Bus", "summary": "Sub-50ms RapidFuzz channel matching" },
+    "INFORMATION": { "label": "Channels", "summary": "Indexed IPTV/radio stream count" }
+  }
+}
