@@ -33,21 +33,80 @@ data class SpectraChannel(
 object MeshAuthStore {
     private const val PREFS_NAME = "lavender_mesh_auth"
     private const val KEY_HOST = "poco_host"
-    private const val KEY_TOKEN = "bearer_token"
+    private const val KEY_TOKEN_LEGACY = "bearer_token"
+    private const val KEY_TOKEN_ENC = "enc_bearer_token"
+    private const val KEY_ALIAS = "lavender_mesh_aes"
+
+    private fun getOrCreateKey(): javax.crypto.SecretKey? = runCatching {
+        val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey) ?: run {
+            val gen = javax.crypto.KeyGenerator.getInstance(
+                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
+                "AndroidKeyStore",
+            )
+            gen.init(
+                android.security.keystore.KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                )
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build()
+            )
+            gen.generateKey()
+        }
+    }.getOrNull()
+
+    private fun encryptToken(plain: String): String? = runCatching {
+        val key = getOrCreateKey() ?: return null
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
+        val iv = android.util.Base64.encodeToString(cipher.iv, android.util.Base64.NO_WRAP)
+        val ct = android.util.Base64.encodeToString(cipher.doFinal(plain.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
+        "$iv:$ct"
+    }.getOrNull()
+
+    private fun decryptToken(blob: String): String? = runCatching {
+        val parts = blob.split(":", limit = 2)
+        if (parts.size != 2) return null
+        val key = getOrCreateKey() ?: return null
+        val iv = android.util.Base64.decode(parts[0], android.util.Base64.NO_WRAP)
+        val ct = android.util.Base64.decode(parts[1], android.util.Base64.NO_WRAP)
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, iv))
+        String(cipher.doFinal(ct), Charsets.UTF_8)
+    }.getOrNull()
 
     fun save(context: Context, host: String, token: String) {
-        context.applicationContext
+        val cleanHost = host.trim()
+        val cleanTok = token.trim()
+        val enc = encryptToken(cleanTok)
+        val editor = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_HOST, host.trim())
-            .putString(KEY_TOKEN, token.trim())
-            .apply()
+            .putString(KEY_HOST, cleanHost)
+        if (enc != null) {
+            editor.putString(KEY_TOKEN_ENC, enc).remove(KEY_TOKEN_LEGACY)
+        } else {
+            editor.putString(KEY_TOKEN_LEGACY, cleanTok)
+        }
+        editor.apply()
     }
 
     fun load(context: Context): Pair<String, String>? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val host = prefs.getString(KEY_HOST, null)?.trim().orEmpty()
-        val token = prefs.getString(KEY_TOKEN, null)?.trim().orEmpty()
+        val enc = prefs.getString(KEY_TOKEN_ENC, null)
+        val dec = enc?.let { decryptToken(it) }?.trim().orEmpty()
+        val legacy = prefs.getString(KEY_TOKEN_LEGACY, null)?.trim().orEmpty()
+        val token = if (dec.isNotBlank()) dec else {
+            if (legacy.isNotBlank() && host.isNotBlank()) {
+                save(context, host, legacy) // auto-migrate plaintext -> Keystore AES-GCM
+            }
+            legacy
+        }
         return if (host.isNotBlank() && token.isNotBlank()) host to token else null
     }
 

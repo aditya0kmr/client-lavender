@@ -963,6 +963,7 @@ private class FilamentSceneHolder(private val context: Context) {
                 animator.applyAnimation(targetIdx, animElapsedSec % targetDur)
             }
             animator.updateBoneMatrices()
+            applyMorphBlendshapes(charAsset, d.anhmsState)
             if (rootTi != 0) {
                 tm.setTransform(
                     rootTi,
@@ -985,6 +986,33 @@ private class FilamentSceneHolder(private val context: Context) {
                     0f, baseTranslateY + 0.16f + motion.bobY, 0.2f, 1f,
                 ),
             )
+        }
+    }
+
+    private fun applyMorphBlendshapes(asset: FilamentAsset, state: ANHMSCharacterState) {
+        val rm = engine.renderableManager
+        val blinkPhase = animElapsedSec % 4.2f
+        val blinkWeight = if (!reducedMotion && blinkPhase > 4.05f) 1.0f else 0.0f
+        val jawWeight = if (state == ANHMSCharacterState.SPEAKING && !reducedMotion) speechEnvelope.coerceIn(0f, 0.85f) else 0f
+        val smileWeight = when (moodLabel.uppercase()) {
+            "WARM", "AFFECTIONATE", "ROMANTIC", "PLAYFUL", "ENERGIZED" -> 0.45f
+            else -> 0.15f
+        }
+        for (ent in asset.entities) {
+            val names = asset.getMorphTargetNames(ent)
+            if (names.isEmpty()) continue
+            val ri = rm.getInstance(ent)
+            if (ri == 0) continue
+            val weights = FloatArray(names.size) { idx ->
+                val n = names[idx].lowercase()
+                when {
+                    "jawopen" in n || "mouthopen" in n -> jawWeight
+                    "eyeblink" in n -> blinkWeight
+                    "mouthsmile" in n -> smileWeight
+                    else -> 0f
+                }
+            }
+            rm.setMorphWeights(ri, weights, 0)
         }
     }
 

@@ -1,0 +1,5 @@
+-keep class com.google.android.filament.** { *; }
+-keep class com.lavender.client.mesh.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn androidx.media3.**
