@@ -191,4 +191,15 @@ class SpatialSceneControllerTest {
         assertEquals(workPose.eyeX, converged.eyeX, 0.01f)
         assertEquals(workPose.eyeZ, converged.eyeZ, 0.01f)
     }
+
+    @Test
+    fun atmosphereMotesRenderRainAndAurora() {
+        val ptc = ParticleTransitionController()
+        val rain = ptc.sampleAtmosphereMote(0, "RAIN", 0.5f)
+        assertTrue(rain.scale > 0f && rain.y > 0f)
+        val aurora = ptc.sampleAtmosphereMote(4, "AURORA", 1.2f)
+        assertTrue(aurora.scale > 0f && aurora.z < 0f)
+        val clear = ptc.sampleAtmosphereMote(0, "CLEAR", 1.0f)
+        assertEquals(0f, clear.scale)
+    }
 }

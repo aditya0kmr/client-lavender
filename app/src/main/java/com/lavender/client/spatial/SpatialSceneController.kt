@@ -445,6 +445,46 @@ class ParticleTransitionController(
             scale = scale,
         )
     }
+
+    fun sampleAtmosphereMote(index: Int, atmosphere: String, elapsedSec: Float): ParticleMotePose {
+        if (index !in 0 until moteCount) return ParticleMotePose(0f, -10f, 0f, 0f)
+        val phase = index.toFloat() / moteCount.toFloat()
+        val angle = phase * 6.2831855f
+        return when (atmosphere.uppercase()) {
+            "RAIN" -> {
+                val x = kotlin.math.cos(angle * 2f) * (0.65f + (index % 4) * 0.25f)
+                val z = kotlin.math.sin(angle * 2f) * (0.55f + (index % 3) * 0.25f)
+                val fall = (elapsedSec * 1.85f + phase * 2.2f) % 2.2f
+                val y = 2.35f - fall
+                ParticleMotePose(x = x, y = y, z = z, scale = 0.012f)
+            }
+            "AURORA" -> {
+                val x = -1.3f + phase * 2.6f
+                val y = 1.65f + kotlin.math.sin(elapsedSec * 0.9f + phase * 5.0f) * 0.28f
+                val z = -0.95f + kotlin.math.cos(elapsedSec * 0.6f + phase * 3.0f) * 0.25f
+                val s = 0.024f + 0.010f * kotlin.math.sin(elapsedSec * 1.4f + phase * 6.0f)
+                ParticleMotePose(x = x, y = y, z = z, scale = s)
+            }
+            "STARFIELD" -> {
+                val r = 1.65f + (index % 5) * 0.22f
+                val a = angle + elapsedSec * 0.08f
+                val x = kotlin.math.cos(a) * r
+                val z = kotlin.math.sin(a) * r - 0.35f
+                val y = 0.45f + ((index * 7) % moteCount).toFloat() / moteCount.toFloat() * 1.85f
+                val s = 0.010f + 0.008f * kotlin.math.abs(kotlin.math.sin(elapsedSec * 1.6f + phase * 9.0f))
+                ParticleMotePose(x = x, y = y, z = z, scale = s)
+            }
+            "MIST" -> {
+                val a = angle + elapsedSec * 0.22f
+                val r = 0.70f + (index % 4) * 0.22f
+                val x = kotlin.math.cos(a) * r
+                val z = kotlin.math.sin(a) * r
+                val y = 0.22f + (index % 6) * 0.11f + kotlin.math.sin(elapsedSec * 0.7f + phase * 4f) * 0.05f
+                ParticleMotePose(x = x, y = y, z = z, scale = 0.022f)
+            }
+            else -> ParticleMotePose(0f, -10f, 0f, 0f)
+        }
+    }
 }
 
 enum class HabitatArchetype {

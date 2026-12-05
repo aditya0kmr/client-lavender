@@ -986,8 +986,10 @@ private class FilamentSceneHolder(private val context: Context) {
 
     private fun updateParticleMotes(dtSec: Float, disabledByContext: Boolean) {
         val asset = particleAsset ?: return
-        val active = particles.step(dtSec, disabledByContext)
-        if (!active) {
+        val transitionActive = particles.step(dtSec, disabledByContext)
+        val atm = atmosphere.uppercase()
+        val atmosphereActive = !disabledByContext && atm != "CLEAR" && atm in setOf("RAIN", "AURORA", "STARFIELD", "MIST")
+        if (!transitionActive && !atmosphereActive) {
             if (particlesAttached) {
                 scene.removeEntities(asset.entities)
                 particlesAttached = false
@@ -1003,14 +1005,19 @@ private class FilamentSceneHolder(private val context: Context) {
             val ent = particleMoteEntities[i]
             val ti = tm.getInstance(ent)
             if (ti == 0) continue
-            val p = particles.sampleMote(i)
-            val s = p.scale
+            val p = if (transitionActive) {
+                particles.sampleMote(i)
+            } else {
+                particles.sampleAtmosphereMote(i, atm, animElapsedSec)
+            }
+            val sx = p.scale
+            val sy = if (!transitionActive && atm == "RAIN") p.scale * 3.4f else p.scale
             tm.setTransform(
                 ti,
                 floatArrayOf(
-                    s, 0f, 0f, 0f,
-                    0f, s, 0f, 0f,
-                    0f, 0f, s, 0f,
+                    sx, 0f, 0f, 0f,
+                    0f, sy, 0f, 0f,
+                    0f, 0f, sx, 0f,
                     p.x, p.y, p.z, 1f,
                 ),
             )
