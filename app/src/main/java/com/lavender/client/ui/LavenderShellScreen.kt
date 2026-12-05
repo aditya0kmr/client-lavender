@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -25,6 +26,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface as ComposeSurface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -104,6 +106,9 @@ fun LavenderShellScreen(
     var previousTab by remember { mutableStateOf(LavenderTab.AADYA) }
     var allow3dMountAfterMedia by remember { mutableStateOf(true) }
     var commandText by remember { mutableStateOf("") }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var reducedMotion by remember { mutableStateOf(false) }
+    var selectedAgentProfile by remember { mutableStateOf<AgentEntry?>(null) }
 
     LaunchedEffect(activeTab) {
         if (previousTab == LavenderTab.MEDIA && activeTab == LavenderTab.AADYA) {
@@ -136,12 +141,23 @@ fun LavenderShellScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
-                    Text(
-                        text = "${runtimeState.name} · ${anhmsState.name} · seq#$lastSeq",
-                        color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
-                            LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
-                        fontSize = 12.sp,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "${runtimeState.name} · ${anhmsState.name} · seq#$lastSeq",
+                            color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
+                                LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
+                            fontSize = 11.sp,
+                        )
+                        TextButton(
+                            onClick = { showSettingsDialog = true },
+                            modifier = Modifier.height(28.dp),
+                        ) {
+                            Text("Settings", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                        }
+                    }
                 }
                 if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE || connectionError != null) {
                     Text(
@@ -283,12 +299,7 @@ fun LavenderShellScreen(
                 LavenderTab.AGENTS -> AgentDirectoryPane(
                     agents = agents,
                     onSearchAgents = onSearchAgents,
-                    onSelectAgent = { aid ->
-                        if (aid in HabitatRepository.PILOT_IDS) {
-                            onSelectHabitatAgent(aid)
-                            activeTab = LavenderTab.AADYA
-                        }
-                    },
+                    onInspectAgent = { entry -> selectedAgentProfile = entry },
                 )
                 LavenderTab.MEDIA -> SpectraMediaPanel(
                     channels = spectraChannels,
@@ -306,6 +317,104 @@ fun LavenderShellScreen(
                 )
             }
         }
+    }
+
+    selectedAgentProfile?.let { agent ->
+        val isPilot = agent.agentId in HabitatRepository.PILOT_IDS
+        AlertDialog(
+            onDismissRequest = { selectedAgentProfile = null },
+            containerColor = LavenderPalette.SurfaceElevated,
+            title = {
+                Text("${agent.agentId} · ${agent.name}", color = LavenderPalette.AadyaChampagne, fontSize = 16.sp)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(agent.role, color = LavenderPalette.TextPrimary, fontSize = 13.sp)
+                    Text("Surface: ${agent.surface.uppercase()} · Tier: ${agent.riskTier}", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+                    Text("Lifecycle: ${agent.lifecycle}", color = LavenderPalette.VerifiedEmerald, fontSize = 12.sp)
+                    if (!isPilot) {
+                        Text(
+                            "Uses AZ-001 Residence fallback until dedicated habitat manifest is added.",
+                            color = LavenderPalette.TextSecondary,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isPilot) {
+                        Button(
+                            onClick = {
+                                onSelectHabitatAgent(agent.agentId)
+                                selectedAgentProfile = null
+                                activeTab = LavenderTab.AADYA
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.AadyaChampagne),
+                        ) {
+                            Text("Enter Habitat", color = LavenderPalette.Stage, fontSize = 12.sp)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onSendCommand("delegate ${agent.agentId} status check")
+                            selectedAgentProfile = null
+                            activeTab = LavenderTab.AADYA
+                        },
+                    ) {
+                        Text("Delegate", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedAgentProfile = null }) {
+                    Text("Close", color = LavenderPalette.TextSecondary)
+                }
+            },
+        )
+    }
+
+    if (showSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showSettingsDialog = false },
+            containerColor = LavenderPalette.SurfaceElevated,
+            title = { Text("Device & Spatial Settings", color = LavenderPalette.AadyaChampagne, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("3D Filament Viewport", color = LavenderPalette.TextPrimary, fontSize = 13.sp)
+                        Switch(checked = is3dModeEnabled, onCheckedChange = { onToggle3dMode() })
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Reduced Motion", color = LavenderPalette.TextPrimary, fontSize = 13.sp)
+                        Switch(checked = reducedMotion, onCheckedChange = { reducedMotion = it })
+                    }
+                    Text(
+                        "POCO Host: ${pocoHost.ifBlank { "Not paired" }}\nLast verified: $lastVerifiedAt\nMESH seq: #$lastSeq",
+                        color = LavenderPalette.TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                    Text(
+                        "Security: Read-only spatial client. R4/R5 Argon2id approvals run on POCO only.",
+                        color = LavenderPalette.SentinelCrimson,
+                        fontSize = 11.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSettingsDialog = false }) {
+                    Text("Done", color = LavenderPalette.AadyaChampagne)
+                }
+            },
+        )
     }
 }
 
@@ -521,7 +630,7 @@ private fun AadyaHomePane(
 private fun AgentDirectoryPane(
     agents: List<AgentEntry>,
     onSearchAgents: (String) -> Unit,
-    onSelectAgent: (String) -> Unit = {},
+    onInspectAgent: (AgentEntry) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var activeOnly by remember { mutableStateOf(false) }
@@ -560,7 +669,7 @@ private fun AgentDirectoryPane(
                 val isPilot = agent.agentId in HabitatRepository.PILOT_IDS
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
-                    modifier = if (isPilot) Modifier.clickable { onSelectAgent(agent.agentId) } else Modifier,
+                    modifier = Modifier.clickable { onInspectAgent(agent) },
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
