@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -191,6 +192,26 @@ fun LavenderShellScreen(
                                 if (isTtsEnabled) "TTS:ON" else "TTS:OFF",
                                 color = if (isTtsEnabled) LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
                                 fontSize = 11.sp,
+                            )
+                        }
+                    }
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val quickCommands = listOf(
+                            "Briefing" to "crown briefing",
+                            "Missions" to "missions",
+                            "Repos" to "github status",
+                            "FORGE" to "forge status",
+                        )
+                        items(quickCommands) { (label, cmd) ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { onSendCommand(cmd) },
+                                label = { Text(label, fontSize = 11.sp) },
                             )
                         }
                     }
