@@ -14,8 +14,8 @@ enum class HabitatZone(
 ) {
     PRESENCE(
         label = "Presence",
-        eye = floatArrayOf(0.25f, 1.05f, 4.10f),
-        target = floatArrayOf(0.0f, 0.88f, 0.1f),
+        eye = floatArrayOf(0.25f, 1.30f, 4.95f),
+        target = floatArrayOf(0.0f, 1.15f, 0.1f),
     ),
     WORK(
         label = "Work",

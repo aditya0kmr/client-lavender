@@ -689,7 +689,7 @@ private class FilamentSceneHolder(private val context: Context) {
         } else {
             baseScale = (1.70f / rawHeight).coerceIn(0.005f, 3.0f)
             val minY = box.center[1] - halfY
-            baseTranslateY = -minY * baseScale + if (activeTier == AssetTier.EXTERNAL_VERIFIED && minY > -0.1f) 0.36f else 0.0f
+            baseTranslateY = -minY * baseScale + if (activeTier == AssetTier.EXTERNAL_VERIFIED) 0.42f else 0.0f
         }
 
         Log.i("FilamentViewport", "Loaded ${activeTier.tag} (rawH=$rawHeight, scale=$baseScale) with ${clipNames.size} clips: $clipNames")
