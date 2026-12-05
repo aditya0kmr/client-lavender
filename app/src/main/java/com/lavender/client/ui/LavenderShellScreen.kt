@@ -189,43 +189,44 @@ fun LavenderShellScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Text(
+                        text = "${runtimeState.name} · seq#$lastSeq",
+                        color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
+                            LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
+                        fontSize = 11.sp,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = {
+                            onRefreshCallHistory()
+                            showEmbodimentDialog = true
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                     ) {
-                        Text(
-                            text = "${runtimeState.name} · seq#$lastSeq",
-                            color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
-                                LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
-                            fontSize = 11.sp,
-                        )
-                        TextButton(
-                            onClick = {
-                                onRefreshCallHistory()
-                                showEmbodimentDialog = true
-                            },
-                            modifier = Modifier.height(28.dp),
-                        ) {
-                            Text("Style", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
-                        }
-                        TextButton(
-                            onClick = {
-                                onRefreshMissions()
-                                showMissionsDialog = true
-                            },
-                            modifier = Modifier.height(28.dp),
-                        ) {
-                            Text("Missions", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
-                        }
-                        TextButton(
-                            onClick = {
-                                onRefreshDeviceHealth()
-                                showSettingsDialog = true
-                            },
-                            modifier = Modifier.height(28.dp),
-                        ) {
-                            Text("Settings", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
-                        }
+                        Text("Style", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp)
+                    }
+                    TextButton(
+                        onClick = {
+                            onRefreshMissions()
+                            showMissionsDialog = true
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    ) {
+                        Text("Missions", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp)
+                    }
+                    TextButton(
+                        onClick = {
+                            onRefreshDeviceHealth()
+                            showSettingsDialog = true
+                        },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    ) {
+                        Text("Settings", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE || connectionError != null) {
