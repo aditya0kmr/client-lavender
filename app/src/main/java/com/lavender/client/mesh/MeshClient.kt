@@ -171,6 +171,20 @@ class MeshClient(
         }
     }
 
+    fun fetchMissions(hostInput: String, bearerToken: String): Result<List<MissionEntry>> = runCatching {
+        val base = normalizeBaseUrl(hostInput)
+        require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }
+        val req = Request.Builder()
+            .url("$base/api/mesh/missions")
+            .addHeader("Authorization", "Bearer ${bearerToken.trim()}")
+            .get()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            MeshJsonParser.parseMissionsResponse(resp.body?.string().orEmpty())
+        }
+    }
+
     fun fetchSentinelPending(hostInput: String, bearerToken: String): Result<List<SentinelApprovalItem>> = runCatching {
         val base = normalizeBaseUrl(hostInput)
         require(base.isNotEmpty() && bearerToken.isNotBlank()) { "Host and Bearer token required" }

@@ -17,6 +17,7 @@ import com.lavender.client.mesh.MeshAuthStore
 import com.lavender.client.mesh.MeshClient
 import com.lavender.client.mesh.MeshJsonParser
 import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.mesh.MissionEntry
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.media.SpectraPlaybackPolicy
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private var lastVerifiedAt by mutableStateOf("Never")
     private var connectionError by mutableStateOf<String?>(null)
     private var is3dModeEnabled by mutableStateOf(false)
+    private var reducedMotion by mutableStateOf(false)
     private var pocoHost by mutableStateOf("")
     private var bearerToken by mutableStateOf("")
     private var activeHabitatTitle by mutableStateOf("Central Intelligence Residence")
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private val agents = mutableStateListOf<AgentEntry>()
     private val sentinelItems = mutableStateListOf<SentinelApprovalItem>()
     private val spectraChannels = mutableStateListOf<SpectraChannel>()
+    private val missions = mutableStateListOf<MissionEntry>()
     private var isVideoPlaying by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,6 +123,10 @@ class MainActivity : ComponentActivity() {
                     connectionError = connectionError,
                     is3dModeEnabled = is3dModeEnabled,
                     onToggle3dMode = { is3dModeEnabled = !is3dModeEnabled },
+                    reducedMotion = reducedMotion,
+                    onToggleReducedMotion = { reducedMotion = !reducedMotion },
+                    missions = missions,
+                    onRefreshMissions = { refreshMissions() },
                     conversation = conversation,
                     agents = agents,
                     sentinelItems = sentinelItems,
@@ -171,6 +178,7 @@ class MainActivity : ComponentActivity() {
                             runtimeState = runtimeState,
                             anhmsState = anhmsState,
                             activeAgentId = activeAgentId,
+                            reducedMotion = reducedMotion,
                             onAutoFallbackTo2D = { reason ->
                                 is3dModeEnabled = false
                                 connectionError = reason
@@ -236,6 +244,20 @@ class MainActivity : ComponentActivity() {
         refreshAgents("")
         refreshSentinel()
         refreshSpectra("")
+        refreshMissions()
+    }
+
+    private fun refreshMissions() {
+        if (pocoHost.isBlank() || bearerToken.isBlank()) return
+        ioExecutor.execute {
+            val res = meshClient.fetchMissions(pocoHost, bearerToken)
+            runOnUiThread {
+                res.onSuccess { list ->
+                    missions.clear()
+                    missions.addAll(list)
+                }
+            }
+        }
     }
 
     private fun dispatchCommand(text: String) {

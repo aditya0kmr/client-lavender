@@ -50,6 +50,7 @@ import com.lavender.client.mesh.ANHMSCharacterState
 import com.lavender.client.mesh.AgentEntry
 import com.lavender.client.mesh.ConversationLine
 import com.lavender.client.mesh.MeshRuntimeState
+import com.lavender.client.mesh.MissionEntry
 import com.lavender.client.mesh.SentinelApprovalItem
 import com.lavender.client.mesh.SpectraChannel
 import com.lavender.client.media.SpectraMediaPanel
@@ -74,6 +75,10 @@ fun LavenderShellScreen(
     connectionError: String?,
     is3dModeEnabled: Boolean,
     onToggle3dMode: () -> Unit,
+    reducedMotion: Boolean = false,
+    onToggleReducedMotion: () -> Unit = {},
+    missions: List<MissionEntry> = emptyList(),
+    onRefreshMissions: () -> Unit = {},
     conversation: List<ConversationLine>,
     agents: List<AgentEntry>,
     sentinelItems: List<SentinelApprovalItem>,
@@ -107,7 +112,8 @@ fun LavenderShellScreen(
     var allow3dMountAfterMedia by remember { mutableStateOf(true) }
     var commandText by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var reducedMotion by remember { mutableStateOf(false) }
+    var showMissionsDialog by remember { mutableStateOf(false) }
+    var newMissionText by remember { mutableStateOf("") }
     var selectedAgentProfile by remember { mutableStateOf<AgentEntry?>(null) }
 
     LaunchedEffect(activeTab) {
@@ -143,14 +149,23 @@ fun LavenderShellScreen(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = "${runtimeState.name} · ${anhmsState.name} · seq#$lastSeq",
+                            text = "${runtimeState.name} · seq#$lastSeq",
                             color = if (runtimeState == MeshRuntimeState.DISCONNECTED || runtimeState == MeshRuntimeState.STALE)
                                 LavenderPalette.SentinelCrimson else LavenderPalette.VerifiedEmerald,
                             fontSize = 11.sp,
                         )
+                        TextButton(
+                            onClick = {
+                                onRefreshMissions()
+                                showMissionsDialog = true
+                            },
+                            modifier = Modifier.height(28.dp),
+                        ) {
+                            Text("Missions", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                        }
                         TextButton(
                             onClick = { showSettingsDialog = true },
                             modifier = Modifier.height(28.dp),
@@ -395,7 +410,7 @@ fun LavenderShellScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("Reduced Motion", color = LavenderPalette.TextPrimary, fontSize = 13.sp)
-                        Switch(checked = reducedMotion, onCheckedChange = { reducedMotion = it })
+                        Switch(checked = reducedMotion, onCheckedChange = { onToggleReducedMotion() })
                     }
                     Text(
                         "POCO Host: ${pocoHost.ifBlank { "Not paired" }}\nLast verified: $lastVerifiedAt\nMESH seq: #$lastSeq",
@@ -412,6 +427,101 @@ fun LavenderShellScreen(
             confirmButton = {
                 TextButton(onClick = { showSettingsDialog = false }) {
                     Text("Done", color = LavenderPalette.AadyaChampagne)
+                }
+            },
+        )
+    }
+
+    if (showMissionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showMissionsDialog = false },
+            containerColor = LavenderPalette.SurfaceElevated,
+            title = { Text("AADYA Crown-0 Missions (${missions.size})", color = LavenderPalette.AadyaChampagne, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = newMissionText,
+                            onValueChange = { newMissionText = it },
+                            placeholder = { Text("New mission…", fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = {
+                                if (newMissionText.isNotBlank()) {
+                                    onSendCommand("mission add ${newMissionText.trim()}")
+                                    newMissionText = ""
+                                    onRefreshMissions()
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = LavenderPalette.AadyaChampagne),
+                        ) {
+                            Text("Add", color = LavenderPalette.Stage, fontSize = 12.sp)
+                        }
+                    }
+                    if (missions.isEmpty()) {
+                        Text(
+                            "No missions queued yet. Add one above or delegate from Agents (111).",
+                            color = LavenderPalette.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.height(200.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            items(missions, key = { it.id }) { m ->
+                                Card(colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface)) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text("#${m.id} · ${m.targetAgent}", color = LavenderPalette.AadyaChampagne, fontSize = 11.sp)
+                                            Text(
+                                                m.status,
+                                                color = if (m.status == "COMPLETED") LavenderPalette.VerifiedEmerald else LavenderPalette.TextSecondary,
+                                                fontSize = 11.sp,
+                                            )
+                                        }
+                                        Text(m.title, color = LavenderPalette.TextPrimary, fontSize = 12.sp)
+                                        if (m.resultSummary.isNotBlank()) {
+                                            Text(
+                                                m.resultSummary,
+                                                color = LavenderPalette.TextSecondary,
+                                                fontSize = 11.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        onSendCommand("mission run")
+                        onRefreshMissions()
+                    }) {
+                        Text("Run Next", color = LavenderPalette.AadyaChampagne, fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { onRefreshMissions() }) {
+                        Text("Refresh", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMissionsDialog = false }) {
+                    Text("Close", color = LavenderPalette.TextSecondary)
                 }
             },
         )
@@ -457,6 +567,10 @@ private fun AadyaHomePane(
     anhmsState: ANHMSCharacterState,
     is3dModeEnabled: Boolean,
     onToggle3dMode: () -> Unit,
+    reducedMotion: Boolean = false,
+    onToggleReducedMotion: () -> Unit = {},
+    missions: List<MissionEntry> = emptyList(),
+    onRefreshMissions: () -> Unit = {},
     activeHabitatTitle: String,
     activeAgentId: String,
     specialistPanel: SpecialistPanelData?,

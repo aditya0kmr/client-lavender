@@ -162,5 +162,32 @@ object MeshJsonParser {
         return out
     }
 
+    fun parseMissionsResponse(jsonStr: String): List<MissionEntry> {
+        val obj = JSONObject(jsonStr)
+        val arr = obj.optJSONArray("missions") ?: JSONArray()
+        val out = ArrayList<MissionEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            out.add(
+                MissionEntry(
+                    id = item.optLong("id", 0L),
+                    title = item.optString("title", ""),
+                    targetAgent = item.optString("target_agent", "AZ-001"),
+                    status = item.optString("status", "UNKNOWN"),
+                    resultSummary = item.optString("result_summary", ""),
+                )
+            )
+        }
+        return out
+    }
+
     fun isMonotonicAdvance(lastSeq: Long, incomingSeq: Long): Boolean = incomingSeq > lastSeq
 }
+
+data class MissionEntry(
+    val id: Long,
+    val title: String,
+    val targetAgent: String,
+    val status: String,
+    val resultSummary: String,
+)

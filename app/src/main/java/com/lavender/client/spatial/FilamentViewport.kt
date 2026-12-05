@@ -79,6 +79,7 @@ fun FilamentViewport(
     runtimeState: MeshRuntimeState,
     anhmsState: ANHMSCharacterState,
     activeAgentId: String = "AZ-001",
+    reducedMotion: Boolean = false,
     onAutoFallbackTo2D: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -134,6 +135,7 @@ fun FilamentViewport(
 
     SideEffect {
         holder.currentDirective = directive
+        holder.reducedMotion = reducedMotion
         holder.cameraZoom = cameraZoom
         holder.cameraYawRad = cameraYawRad
         holder.cameraPitchRad = cameraPitchRad
@@ -323,6 +325,7 @@ private class FilamentSceneHolder(private val context: Context) {
     var cameraZoom: Float = 1.0f
     var cameraYawRad: Float = 0.0f
     var cameraPitchRad: Float = 0.0f
+    var reducedMotion: Boolean = false
     var currentDirective: SceneDirective =
         SpatialSceneController.deriveDirective(MeshRuntimeState.REGISTERED, ANHMSCharacterState.IDLE)
     var onMetrics: ((Float, Float) -> Unit)? = null
@@ -834,7 +837,7 @@ private class FilamentSceneHolder(private val context: Context) {
             particles.onZoneShift(lastZone, d.zone)
             lastZone = d.zone
         }
-        updateParticleMotes(dtSec, disabledByContext = d.isPaused || d.isDimmed || lastFrameMs > 50f)
+        updateParticleMotes(dtSec, disabledByContext = reducedMotion || d.isPaused || d.isDimmed || lastFrameMs > 50f)
 
         val targetPose = CameraOrbitController.computeTargetPose(
             zone = d.zone,
@@ -842,7 +845,12 @@ private class FilamentSceneHolder(private val context: Context) {
             yawOffsetRad = cameraYawRad,
             pitchOffsetRad = cameraPitchRad,
         )
-        currentCamPose = CameraOrbitController.lerpPose(currentCamPose, targetPose, dtSec)
+        currentCamPose = CameraOrbitController.lerpPose(
+            currentCamPose,
+            targetPose,
+            dtSec,
+            speed = if (reducedMotion) 60f else 7.5f,
+        )
         camera.lookAt(
             currentCamPose.eyeX.toDouble(),
             currentCamPose.eyeY.toDouble(),
@@ -880,11 +888,11 @@ private class FilamentSceneHolder(private val context: Context) {
         }
         val animator = charAsset.instance.animator
 
-        if (!d.isPaused) {
+        if (!d.isPaused && !reducedMotion) {
             animElapsedSec += dtSec * d.animationSpeed
         }
 
-        val motion = AnhmProceduralMotion.sample(d.anhmsState, animElapsedSec, d.isPaused)
+        val motion = AnhmProceduralMotion.sample(d.anhmsState, animElapsedSec, d.isPaused || reducedMotion)
         val cosY = kotlin.math.cos(motion.yawRad)
         val sinY = kotlin.math.sin(motion.yawRad)
 
