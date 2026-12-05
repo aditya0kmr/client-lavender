@@ -363,25 +363,25 @@ private class FilamentSceneHolder(private val context: Context) {
             clearColor = floatArrayOf(0.012f, 0.016f, 0.028f, 1.0f) // Rich obsidian-indigo studio backdrop
         }
 
-        // 3-Point Architectural Lighting Rig (4200K Neutral-Warm Key + Soft Cool Rim + Dark Ambient IBL)
+        // 3-Point Architectural Lighting Rig (4200K Neutral-Warm Key + Crisp Rim + Architectural IBL)
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(1.0f, 0.91f, 0.82f)
-            .intensity(85_000f)
+            .color(1.0f, 0.93f, 0.86f)
+            .intensity(92_000f)
             .direction(0.38f, -0.72f, -0.58f)
             .castShadows(false)
             .build(engine, keyLightEntity)
         scene.addEntity(keyLightEntity)
 
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.68f, 0.82f, 0.98f)
-            .intensity(42_000f)
+            .color(0.72f, 0.86f, 1.0f)
+            .intensity(52_000f)
             .direction(-0.48f, -0.28f, 0.82f)
             .castShadows(false)
             .build(engine, rimLightEntity)
         scene.addEntity(rimLightEntity)
 
         val irradianceBands = floatArrayOf(
-            0.28f, 0.30f, 0.34f,
+            0.34f, 0.36f, 0.42f,
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f,
@@ -393,7 +393,7 @@ private class FilamentSceneHolder(private val context: Context) {
         )
         indirectLight = IndirectLight.Builder()
             .irradiance(3, irradianceBands)
-            .intensity(26_000f)
+            .intensity(38_000f)
             .build(engine)
         scene.indirectLight = indirectLight
 
@@ -538,7 +538,11 @@ private class FilamentSceneHolder(private val context: Context) {
             primitives.add(Triple(startIdx, idxList.size - startIdx, matIdx))
         }
 
-        // 1. Stepped dark basalt & obsidian octagonal dais centered under AADYA (z = 0.20)
+        // 1. Wide studio floor deck + architectural back wall + stepped octagonal dais
+        addOctagonPrism(0f, 0.0f, -0.025f, 0.0f, 3.80f, 0) // Architectural studio floor
+        addOctagonRing(0f, 0.20f, -0.002f, 0.004f, 1.85f, 1.90f, 3) // Outer studio floor ring
+        addBox(0f, 1.45f, -1.65f, 2.40f, 1.50f, 0.04f, 1) // Rear architectural slate wall
+        addBox(0f, 2.75f, -1.58f, 2.20f, 0.02f, 0.03f, 2) // Warm architectural crown strip
         val outerTrimMat = if (profile.archetype == HabitatArchetype.SECURITY_CHAMBER) 5 else 3
         val innerTrimMat = if (profile.archetype == HabitatArchetype.MEMORY_ARCHIVE) 2 else 2
         addOctagonPrism(0f, 0.20f, 0.00f, 0.08f, 1.12f, 0) // Lower basalt step

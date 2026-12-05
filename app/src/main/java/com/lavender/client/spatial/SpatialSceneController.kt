@@ -14,18 +14,18 @@ enum class HabitatZone(
 ) {
     PRESENCE(
         label = "Presence",
-        eye = floatArrayOf(0.25f, 1.30f, 4.95f),
-        target = floatArrayOf(0.0f, 1.15f, 0.1f),
+        eye = floatArrayOf(0.18f, 1.24f, 2.55f),
+        target = floatArrayOf(0.0f, 1.10f, 0.15f),
     ),
     WORK(
         label = "Work",
-        eye = floatArrayOf(-1.35f, 1.40f, 3.15f),
-        target = floatArrayOf(-0.45f, 1.02f, 0.0f),
+        eye = floatArrayOf(-0.95f, 1.28f, 2.35f),
+        target = floatArrayOf(-0.55f, 0.92f, -0.10f),
     ),
     INFORMATION(
         label = "Info",
-        eye = floatArrayOf(1.45f, 1.48f, 3.35f),
-        target = floatArrayOf(0.35f, 1.05f, 0.0f),
+        eye = floatArrayOf(1.05f, 1.32f, 2.45f),
+        target = floatArrayOf(0.55f, 0.95f, -0.10f),
     ),
 }
 
@@ -638,18 +638,51 @@ object HabitatProfiles {
             workFocus = "Regional & Node Grid",
             infoFocus = "Spatial Telemetry",
         )
-        else -> HabitatProfile(
+        "AZ-001" -> HabitatProfile(
             agentId = "AZ-001",
             title = "Central Intelligence Residence",
             archetype = HabitatArchetype.RESIDENCE,
-            keyColorRgb = floatArrayOf(1.0f, 0.91f, 0.82f),
-            keyIntensity = 85_000f,
-            rimColorRgb = floatArrayOf(0.68f, 0.82f, 0.98f),
-            rimIntensity = 42_000f,
+            keyColorRgb = floatArrayOf(1.0f, 0.93f, 0.86f),
+            keyIntensity = 92_000f,
+            rimColorRgb = floatArrayOf(0.72f, 0.86f, 1.0f),
+            rimIntensity = 52_000f,
             accentColorRgb = floatArrayOf(0.85f, 0.70f, 0.40f),
             workFocus = "Sovereign Command Console",
             infoFocus = "Residence Telemetry",
         )
+        else -> {
+            val id = agentId.uppercase()
+            val num = id.removePrefix("AZ-").toIntOrNull() ?: 1
+            val archetypes = listOf(
+                HabitatArchetype.EVIDENCE_LAB,
+                HabitatArchetype.MEMORY_ARCHIVE,
+                HabitatArchetype.ENGINEERING_WORKSHOP,
+                HabitatArchetype.SECURITY_CHAMBER,
+                HabitatArchetype.KNOWLEDGE_GRAPH,
+                HabitatArchetype.GEOSPATIAL_GLOBE,
+                HabitatArchetype.RESIDENCE,
+            )
+            val arch = archetypes[num % archetypes.size]
+            val accent = when (arch) {
+                HabitatArchetype.SECURITY_CHAMBER -> floatArrayOf(0.95f, 0.42f, 0.42f)
+                HabitatArchetype.ENGINEERING_WORKSHOP -> floatArrayOf(0.44f, 0.83f, 1.0f)
+                HabitatArchetype.MEMORY_ARCHIVE -> floatArrayOf(0.20f, 0.83f, 0.60f)
+                HabitatArchetype.EVIDENCE_LAB -> floatArrayOf(0.65f, 0.55f, 0.98f)
+                else -> floatArrayOf(0.88f, 0.76f, 0.46f)
+            }
+            HabitatProfile(
+                agentId = id,
+                title = "$id Specialist Sanctum",
+                archetype = arch,
+                keyColorRgb = floatArrayOf(1.0f, 0.93f, 0.86f),
+                keyIntensity = 92_000f,
+                rimColorRgb = accent,
+                rimIntensity = 52_000f,
+                accentColorRgb = accent,
+                workFocus = "$id Operations Console",
+                infoFocus = "$id Telemetry",
+            )
+        }
     }
 }
 
