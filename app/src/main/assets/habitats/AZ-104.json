@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-104",
+  "name": "BROWSER-USE-X",
+  "habitat_title": "Browser-Use-X AZ-104 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-104/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "BROWSER-USE-X Core",
+      "summary": "Allowlisted headless web action runner"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-104 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

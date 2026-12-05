@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-095",
+  "name": "MIRROR-MIND",
+  "habitat_title": "Mirror-Mind AZ-095 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-095/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "MIRROR-MIND Core",
+      "summary": "Self-reflection and decision-shadowing auditor"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-095 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

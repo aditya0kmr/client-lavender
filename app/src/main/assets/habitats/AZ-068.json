@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-068",
+  "name": "OMNI-HAND",
+  "habitat_title": "Omni-Hand AZ-068 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-068/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "OMNI-HAND Core",
+      "summary": "Sandboxed multi-step tool execution coordinator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-068 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

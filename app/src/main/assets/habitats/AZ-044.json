@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-044",
+  "name": "OMNIA",
+  "habitat_title": "Omnia AZ-044 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-044/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "OMNIA Core",
+      "summary": "Cross-subsystem state aggregator for POCO Core"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-044 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-099",
+  "name": "ARCHITECTON",
+  "habitat_title": "Architecton AZ-099 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-099/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ARCHITECTON Core",
+      "summary": "System topology and schema integrity guardian"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-099 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-020",
+  "name": "DREAMCATCHER",
+  "habitat_title": "Dreamcatcher AZ-020 Sanctum",
+  "accent_hex": "#FBBF24",
+  "endpoint": "/api/mesh/agent/AZ-020/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "DREAMCATCHER Core",
+      "summary": "Idea incubation synthesizer for fleeting voice notes"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-020 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

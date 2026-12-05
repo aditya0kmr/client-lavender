@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-088",
+  "name": "PUPPETEER-X",
+  "habitat_title": "Puppeteer-X AZ-088 Sanctum",
+  "accent_hex": "#FBBF24",
+  "endpoint": "/api/mesh/agent/AZ-088/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "PUPPETEER-X Core",
+      "summary": "Lavender touch/voice/Filament UI automation & choreography driver"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-088 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 LAVENDER \u00b7 GitHub & MESH status"
+    }
+  }
+}

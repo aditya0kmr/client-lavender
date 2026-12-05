@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-018",
+  "name": "DEEP THREAD",
+  "habitat_title": "Deep Thread AZ-018 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-018/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "DEEP THREAD Core",
+      "summary": "Multi-stage investigative provenance lineage coordinator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-018 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

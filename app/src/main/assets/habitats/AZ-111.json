@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-111",
+  "name": "CONCIERGE-FLOW",
+  "habitat_title": "Concierge-Flow AZ-111 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-111/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "CONCIERGE-FLOW Core",
+      "summary": "Proactive daily routine, briefing, and spatial zone concierge"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-111 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

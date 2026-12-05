@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-110",
+  "name": "EMPATH-PULSE",
+  "habitat_title": "Empath-Pulse AZ-110 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-110/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "EMPATH-PULSE Core",
+      "summary": "Affective cadence, stress-awareness, and AADYA empathy modulator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-110 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

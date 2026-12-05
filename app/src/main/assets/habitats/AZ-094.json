@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-094",
+  "name": "SOVEREIGN-COMMAND",
+  "habitat_title": "Sovereign-Command AZ-094 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-094/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "SOVEREIGN-COMMAND Core",
+      "summary": "POCO operator command-line and escalation authority"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-094 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R4 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

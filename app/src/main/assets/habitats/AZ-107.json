@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-107",
+  "name": "HERMES-MEMORY",
+  "habitat_title": "Hermes-Memory AZ-107 Sanctum",
+  "accent_hex": "#34D399",
+  "endpoint": "/api/mesh/agent/AZ-107/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "HERMES-MEMORY Core",
+      "summary": "Cross-session episodic memory compactor"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-107 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

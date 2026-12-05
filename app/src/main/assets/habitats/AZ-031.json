@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-031",
+  "name": "JUDGE",
+  "habitat_title": "Judge AZ-031 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-031/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "JUDGE Core",
+      "summary": "Council verdict synthesizer recording majority and dissent"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-031 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

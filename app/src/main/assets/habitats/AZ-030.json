@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-030",
+  "name": "IDENTITY",
+  "habitat_title": "Identity AZ-030 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-030/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "IDENTITY Core",
+      "summary": "Public entity resolution and disambiguation engine"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-030 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

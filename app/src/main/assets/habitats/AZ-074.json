@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-074",
+  "name": "DEEP-DIG",
+  "habitat_title": "Deep-Dig AZ-074 Sanctum",
+  "accent_hex": "#34D399",
+  "endpoint": "/api/mesh/agent/AZ-074/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "DEEP-DIG Core",
+      "summary": "Deep archive and document cross-reference miner"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-074 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

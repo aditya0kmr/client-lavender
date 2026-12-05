@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-097",
+  "name": "OCULUS-LIVE",
+  "habitat_title": "Oculus-Live AZ-097 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-097/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "OCULUS-LIVE Core",
+      "summary": "Real-time camera/visual context feed processor (opt-in)"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-097 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

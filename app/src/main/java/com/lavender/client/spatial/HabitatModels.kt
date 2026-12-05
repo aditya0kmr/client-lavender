@@ -8,6 +8,7 @@ data class HabitatManifest(
     val name: String,
     val habitatTitle: String,
     val endpoint: String,
+    val accentHex: String = "#E2C275",
 )
 
 data class SpecialistPanelData(
@@ -23,6 +24,9 @@ object HabitatRepository {
         "AZ-034", "AZ-037", "AZ-039", "AZ-056", "AZ-059", "AZ-060", "AZ-106",
     )
 
+    fun hasHabitat(agentId: String): Boolean =
+        agentId.trim().uppercase().matches(Regex("AZ-\\d{3}"))
+
     fun parseManifest(jsonStr: String): HabitatManifest {
         val obj = JSONObject(jsonStr)
         return HabitatManifest(
@@ -30,6 +34,7 @@ object HabitatRepository {
             name = obj.getString("name"),
             habitatTitle = obj.getString("habitat_title"),
             endpoint = obj.getString("endpoint"),
+            accentHex = obj.optString("accent_hex", "#E2C275"),
         )
     }
 
@@ -93,8 +98,15 @@ object HabitatRepository {
                 metrics.add("Seq" to obj.opt("seq")?.toString().orEmpty().ifBlank { "UNKNOWN" })
             }
             else -> {
-                metrics.add("MESH State" to obj.optString("state", "UNKNOWN"))
-                metrics.add("ANHMS" to obj.optString("anhms_state", "UNKNOWN"))
+                if (obj.has("role") || obj.has("mission_count")) {
+                    metrics.add("Tier" to obj.optString("risk_tier", "UNKNOWN"))
+                    metrics.add("Missions" to obj.opt("mission_count")?.toString().orEmpty().ifBlank { "0" })
+                    metrics.add("Last Run" to obj.optString("last_mission", "IDLE"))
+                    metrics.add("GitHub" to obj.optString("github_repo", "aditya0kmr/aeonix-prism"))
+                } else {
+                    metrics.add("MESH State" to obj.optString("state", "UNKNOWN"))
+                    metrics.add("ANHMS" to obj.optString("anhms_state", "UNKNOWN"))
+                }
             }
         }
         return SpecialistPanelData(agentId = agentId, title = title, status = status, metrics = metrics)

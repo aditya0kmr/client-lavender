@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-062",
+  "name": "TERRA",
+  "habitat_title": "Terra AZ-062 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-062/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "TERRA Core",
+      "summary": "Local weather, AQI, and physical environment tracker"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-062 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R0 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-061",
+  "name": "STRATEGIST",
+  "habitat_title": "Strategist AZ-061 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-061/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "STRATEGIST Core",
+      "summary": "Multi-week milestone and critical-path synthesizer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-061 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

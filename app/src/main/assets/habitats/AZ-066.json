@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-066",
+  "name": "VISIONARY",
+  "habitat_title": "Visionary AZ-066 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-066/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "VISIONARY Core",
+      "summary": "Creative architecture and workflow extension proposer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-066 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-004",
+  "name": "AETHER",
+  "habitat_title": "Aether AZ-004 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-004/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "AETHER Core",
+      "summary": "Lavender Jetpack Compose & Filament spatial runtime foundation"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-004 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 LAVENDER \u00b7 GitHub & MESH status"
+    }
+  }
+}

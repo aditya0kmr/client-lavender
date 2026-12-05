@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-057",
+  "name": "SIGNAL",
+  "habitat_title": "Signal AZ-057 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-057/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "SIGNAL Core",
+      "summary": "Time-series telemetry anomaly and latency spike detector"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-057 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

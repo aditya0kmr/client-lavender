@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-046",
+  "name": "ORACLE'S COUNCIL",
+  "habitat_title": "Oracle'S Council AZ-046 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-046/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ORACLE'S COUNCIL Core",
+      "summary": "Multi-perspective advisory deliberation council"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-046 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

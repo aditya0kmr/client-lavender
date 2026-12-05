@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-091",
+  "name": "CASSANDRA",
+  "habitat_title": "Cassandra AZ-091 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-091/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "CASSANDRA Core",
+      "summary": "Monte-Carlo mission risk and failure-mode forecaster"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-091 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

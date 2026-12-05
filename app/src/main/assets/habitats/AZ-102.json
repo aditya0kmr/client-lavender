@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-102",
+  "name": "MCP-WEAVER",
+  "habitat_title": "Mcp-Weaver AZ-102 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-102/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "MCP-WEAVER Core",
+      "summary": "MCP tool binding and capability composer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-102 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

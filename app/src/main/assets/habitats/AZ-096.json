@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-096",
+  "name": "SYMBIOTE",
+  "habitat_title": "Symbiote AZ-096 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-096/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "SYMBIOTE Core",
+      "summary": "POCO-Lavender adaptive workload balancer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-096 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

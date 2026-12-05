@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-108",
+  "name": "AEONIX-PRIME",
+  "habitat_title": "Aeonix-Prime AZ-108 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-108/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "AEONIX-PRIME Core",
+      "summary": "Heavy workstation/Exocortex RPC offload coordinator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-108 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

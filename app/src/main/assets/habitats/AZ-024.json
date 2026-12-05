@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-024",
+  "name": "FORGE MIND",
+  "habitat_title": "Forge Mind AZ-024 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-024/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "FORGE MIND Core",
+      "summary": "Candidate tool manifest proposer (Sentinel-gated)"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-024 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-065",
+  "name": "VISIA",
+  "habitat_title": "Visia AZ-065 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-065/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "VISIA Core",
+      "summary": "Local-first OCR, EXIF, and visual document analyzer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-065 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

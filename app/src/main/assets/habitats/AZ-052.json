@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-052",
+  "name": "RED TEAM",
+  "habitat_title": "Red Team AZ-052 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-052/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "RED TEAM Core",
+      "summary": "Adversarial policy stress-tester for Sentinel rules"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-052 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

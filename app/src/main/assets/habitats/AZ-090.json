@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-090",
+  "name": "GENESIS-FORGE",
+  "habitat_title": "Genesis-Forge AZ-090 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-090/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "GENESIS-FORGE Core",
+      "summary": "New skill/agent template scaffolder (Sentinel-gated)"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-090 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R4 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

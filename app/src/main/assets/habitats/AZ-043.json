@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-043",
+  "name": "NUNTIA",
+  "habitat_title": "Nuntia AZ-043 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-043/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "NUNTIA Core",
+      "summary": "Notification triage, deduplication, and priority scorer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-043 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

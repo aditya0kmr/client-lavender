@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-063",
+  "name": "TRUST & CONTROL",
+  "habitat_title": "Trust & Control AZ-063 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-063/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "TRUST & CONTROL Core",
+      "summary": "Capability lock and permission governance surface"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-063 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

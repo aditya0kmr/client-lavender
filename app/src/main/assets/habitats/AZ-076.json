@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-076",
+  "name": "GEO-EYE",
+  "habitat_title": "Geo-Eye AZ-076 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-076/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "GEO-EYE Core",
+      "summary": "Geospatial & power-telemetry situational observer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-076 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

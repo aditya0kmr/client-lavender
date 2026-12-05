@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-007",
+  "name": "ARGUS",
+  "habitat_title": "Argus AZ-007 Sanctum",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/agent/AZ-007/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ARGUS Core",
+      "summary": "Iterative lawful OSINT scout across permitted public leads"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-007 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

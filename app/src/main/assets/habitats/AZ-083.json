@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-083",
+  "name": "DISSECTOR",
+  "habitat_title": "Dissector AZ-083 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-083/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "DISSECTOR Core",
+      "summary": "Binary/APK/log structural inspector (read-only)"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-083 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

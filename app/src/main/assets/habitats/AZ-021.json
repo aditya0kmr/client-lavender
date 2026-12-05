@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-021",
+  "name": "ECHO",
+  "habitat_title": "Echo AZ-021 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-021/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ECHO Core",
+      "summary": "Inspectable transparent preference matrix learner"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-021 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,5 +1,9 @@
 package com.lavender.client.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -468,7 +472,7 @@ fun LavenderShellScreen(
     }
 
     selectedAgentProfile?.let { agent ->
-        val isPilot = agent.agentId in HabitatRepository.PILOT_IDS
+        val hasHabitat = HabitatRepository.hasHabitat(agent.agentId)
         AlertDialog(
             onDismissRequest = { selectedAgentProfile = null },
             containerColor = LavenderPalette.SurfaceElevated,
@@ -480,7 +484,7 @@ fun LavenderShellScreen(
                     Text(agent.role, color = LavenderPalette.TextPrimary, fontSize = 13.sp)
                     Text("Surface: ${agent.surface.uppercase()} · Tier: ${agent.riskTier}", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
                     Text("Lifecycle: ${agent.lifecycle}", color = LavenderPalette.VerifiedEmerald, fontSize = 12.sp)
-                    if (!isPilot) {
+                    if (!hasHabitat) {
                         Text(
                             "Uses AZ-001 Residence fallback until dedicated habitat manifest is added.",
                             color = LavenderPalette.TextSecondary,
@@ -491,7 +495,7 @@ fun LavenderShellScreen(
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (isPilot) {
+                    if (hasHabitat) {
                         Button(
                             onClick = {
                                 onSelectHabitatAgent(agent.agentId)
@@ -1335,16 +1339,23 @@ private fun AadyaHomePane(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = activeHabitatTitle,
-                color = LavenderPalette.TextSecondary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            AnimatedContent(
+                targetState = "$activeAgentId · $activeHabitatTitle",
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "habitatBanner",
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 8.dp),
-            )
+            ) { banner ->
+                Text(
+                    text = banner,
+                    color = LavenderPalette.AadyaChampagne,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             ComposeSurface(
                 color = LavenderPalette.SurfaceElevated,
                 shape = RoundedCornerShape(999.dp),
@@ -1508,7 +1519,7 @@ private fun AgentDirectoryPane(
                 a.role.contains(query, ignoreCase = true)
             val matchesLifecycle = !activeOnly || a.lifecycle == "AVAILABLE"
             val matchesTag = when (filterTag) {
-                "HABITATS" -> a.agentId in HabitatRepository.PILOT_IDS
+                "HABITATS" -> HabitatRepository.hasHabitat(a.agentId)
                 "POCO" -> a.surface.equals("poco", ignoreCase = true) || a.surface.equals("both", ignoreCase = true)
                 "LAVENDER" -> a.surface.equals("lavender", ignoreCase = true) || a.surface.equals("both", ignoreCase = true)
                 else -> true
@@ -1549,7 +1560,6 @@ private fun AgentDirectoryPane(
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(filtered, key = { it.agentId }) { agent ->
-                val isPilot = agent.agentId in HabitatRepository.PILOT_IDS
                 Card(
                     colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
                     modifier = Modifier.clickable { onInspectAgent(agent) },

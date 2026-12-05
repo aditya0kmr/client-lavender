@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-105",
+  "name": "OSINT-ARMORY",
+  "habitat_title": "Osint-Armory AZ-105 Sanctum",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/agent/AZ-105/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "OSINT-ARMORY Core",
+      "summary": "Lawful public OSINT toolset coordinator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-105 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

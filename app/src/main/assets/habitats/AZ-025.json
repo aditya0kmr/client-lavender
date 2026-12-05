@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-025",
+  "name": "GATEWAY",
+  "habitat_title": "Gateway AZ-025 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-025/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "GATEWAY Core",
+      "summary": "Network ingress/egress controller enforcing TLS and auth"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-025 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

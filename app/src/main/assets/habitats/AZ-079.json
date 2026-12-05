@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-079",
+  "name": "TITAN-RELAY",
+  "habitat_title": "Titan-Relay AZ-079 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-079/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "TITAN-RELAY Core",
+      "summary": "Optional Ubuntu GCP VM (AADYA-EXOCORTEX) offload relay"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-079 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

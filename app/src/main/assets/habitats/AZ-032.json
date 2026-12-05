@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-032",
+  "name": "KAIROS",
+  "habitat_title": "Kairos AZ-032 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-032/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "KAIROS Core",
+      "summary": "Opportunistic idle-window scheduler for heavy POCO jobs"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-032 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

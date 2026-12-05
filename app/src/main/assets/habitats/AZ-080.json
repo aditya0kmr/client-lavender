@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-080",
+  "name": "LEDGER-HOUND",
+  "habitat_title": "Ledger-Hound AZ-080 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-080/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "LEDGER-HOUND Core",
+      "summary": "Read-only personal expense/ledger anomaly auditor"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-080 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R4 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

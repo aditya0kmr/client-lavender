@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-064",
+  "name": "VERITAS",
+  "habitat_title": "Veritas AZ-064 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-064/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "VERITAS Core",
+      "summary": "Forensic case intake and classification subsystem"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-064 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

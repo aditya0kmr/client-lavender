@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-009",
+  "name": "ATLAS WATCH",
+  "habitat_title": "Atlas Watch AZ-009 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-009/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ATLAS WATCH Core",
+      "summary": "POCO <16 proc / <500 MB RAM self-healing supervisor"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-009 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

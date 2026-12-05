@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-078",
+  "name": "VERITY-PULSE",
+  "habitat_title": "Verity-Pulse AZ-078 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-078/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "VERITY-PULSE Core",
+      "summary": "Fact-checking and source-provenance verifier"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-078 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

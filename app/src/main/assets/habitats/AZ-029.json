@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-029",
+  "name": "HISTORIAN",
+  "habitat_title": "Historian AZ-029 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-029/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "HISTORIAN Core",
+      "summary": "Institutional precedent and decision ledger adviser"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-029 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R0 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

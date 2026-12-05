@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-048",
+  "name": "PARADOX",
+  "habitat_title": "Paradox AZ-048 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-048/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "PARADOX Core",
+      "summary": "Counterfactual what-if scenario simulator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-048 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

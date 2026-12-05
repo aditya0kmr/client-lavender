@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-036",
+  "name": "MORPH",
+  "habitat_title": "Morph AZ-036 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-036/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "MORPH Core",
+      "summary": "Adaptive self-correction engine for failed missions"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-036 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

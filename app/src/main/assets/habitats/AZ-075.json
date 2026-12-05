@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-075",
+  "name": "SHADOW-WATCH",
+  "habitat_title": "Shadow-Watch AZ-075 Sanctum",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/agent/AZ-075/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "SHADOW-WATCH Core",
+      "summary": "Continuous self-OSINT & credential leak daemon"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-075 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

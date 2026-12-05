@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-085",
+  "name": "PIXEL-PROBE",
+  "habitat_title": "Pixel-Probe AZ-085 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-085/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "PIXEL-PROBE Core",
+      "summary": "UI layout and visual regression frame inspector"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-085 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

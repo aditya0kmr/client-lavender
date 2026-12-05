@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-003",
+  "name": "\u00c6ONIX PRISM",
+  "habitat_title": "\u00c6onix Prism AZ-003 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-003/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "\u00c6ONIX PRISM Core",
+      "summary": "Umbrella two-device sovereign experience orchestrator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-003 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

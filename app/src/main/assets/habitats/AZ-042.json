@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-042",
+  "name": "NOVA",
+  "habitat_title": "Nova AZ-042 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-042/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "NOVA Core",
+      "summary": "Burst-only local Qwen2.5 GGUF cognitive inference engine"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-042 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

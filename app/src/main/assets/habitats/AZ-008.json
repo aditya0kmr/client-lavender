@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-008",
+  "name": "ATLAS",
+  "habitat_title": "Atlas AZ-008 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-008/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ATLAS Core",
+      "summary": "Geospatial context engine for saved markers and regions"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-008 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

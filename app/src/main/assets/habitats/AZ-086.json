@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-086",
+  "name": "SYNTH-BRIDGE",
+  "habitat_title": "Synth-Bridge AZ-086 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-086/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "SYNTH-BRIDGE Core",
+      "summary": "Cross-protocol schema adapter and normalizer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-086 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

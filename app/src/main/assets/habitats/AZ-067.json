@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-067",
+  "name": "VOX",
+  "habitat_title": "Vox AZ-067 Sanctum",
+  "accent_hex": "#FBBF24",
+  "endpoint": "/api/mesh/agent/AZ-067/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "VOX Core",
+      "summary": "Push-to-talk sherpa-onnx ASR and Piper TTS voice loop"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-067 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

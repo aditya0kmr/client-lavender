@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-014",
+  "name": "BLACK BOX",
+  "habitat_title": "Black Box AZ-014 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-014/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "BLACK BOX Core",
+      "summary": "Immutable SHA-256 hash-chained flight recorder"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-014 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

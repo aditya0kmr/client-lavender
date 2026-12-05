@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-013",
+  "name": "AXIOM",
+  "habitat_title": "Axiom AZ-013 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-013/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "AXIOM Core",
+      "summary": "Advisory trust evaluator across T0-T4 consent tiers"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-013 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-093",
+  "name": "OMNISCIENCE",
+  "habitat_title": "Omniscience AZ-093 Sanctum",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/agent/AZ-093/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "OMNISCIENCE Core",
+      "summary": "Unified cross-vault semantic search aggregator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-093 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

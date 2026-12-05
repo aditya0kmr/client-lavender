@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-082",
+  "name": "CHRONO-TRACE",
+  "habitat_title": "Chrono-Trace AZ-082 Sanctum",
+  "accent_hex": "#FF6B6B",
+  "endpoint": "/api/mesh/agent/AZ-082/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "CHRONO-TRACE Core",
+      "summary": "Causal timeline reconstructor across audit events"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-082 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

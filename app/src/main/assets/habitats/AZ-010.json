@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-010",
+  "name": "AURA",
+  "habitat_title": "Aura AZ-010 Sanctum",
+  "accent_hex": "#FBBF24",
+  "endpoint": "/api/mesh/agent/AZ-010/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "AURA Core",
+      "summary": "Consent-based personal profile and speaker intermediary"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-010 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

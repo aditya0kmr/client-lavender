@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-026",
+  "name": "GHOST",
+  "habitat_title": "Ghost AZ-026 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-026/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "GHOST Core",
+      "summary": "Offline digital twin shadow sandbox simulator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-026 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-016",
+  "name": "CHRONOSCOPE",
+  "habitat_title": "Chronoscope AZ-016 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-016/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "CHRONOSCOPE Core",
+      "summary": "Historical diff visualizer and state replay engine"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-016 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

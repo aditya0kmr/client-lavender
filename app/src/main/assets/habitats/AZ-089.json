@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-089",
+  "name": "WARGAME",
+  "habitat_title": "Wargame AZ-089 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-089/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "WARGAME Core",
+      "summary": "Red-vs-Blue resilience drill simulator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-089 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

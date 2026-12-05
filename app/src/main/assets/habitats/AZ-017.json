@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-017",
+  "name": "COLLECTOR",
+  "habitat_title": "Collector AZ-017 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-017/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "COLLECTOR Core",
+      "summary": "Allowlisted public data collector without credentials"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-017 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

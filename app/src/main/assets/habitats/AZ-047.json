@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-047",
+  "name": "PANOPTES",
+  "habitat_title": "Panoptes AZ-047 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-047/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "PANOPTES Core",
+      "summary": "Lawful investigative intelligence director (consent-gated)"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-047 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

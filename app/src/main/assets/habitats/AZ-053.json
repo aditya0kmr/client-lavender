@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-053",
+  "name": "REPORTER",
+  "habitat_title": "Reporter AZ-053 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-053/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "REPORTER Core",
+      "summary": "Structured Markdown/HTML evidence report compiler"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-053 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

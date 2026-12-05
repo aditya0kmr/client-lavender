@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-049",
+  "name": "PRISM",
+  "habitat_title": "Prism AZ-049 Sanctum",
+  "accent_hex": "#FBBF24",
+  "endpoint": "/api/mesh/agent/AZ-049/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "PRISM Core",
+      "summary": "Lavender mobile touch/voice/Filament spatial experience layer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-049 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 LAVENDER \u00b7 GitHub & MESH status"
+    }
+  }
+}

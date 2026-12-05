@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-045",
+  "name": "ORACLE",
+  "habitat_title": "Oracle AZ-045 Sanctum",
+  "accent_hex": "#A78BFA",
+  "endpoint": "/api/mesh/agent/AZ-045/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "ORACLE Core",
+      "summary": "Permitted public-source research and forecast synthesizer"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-045 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

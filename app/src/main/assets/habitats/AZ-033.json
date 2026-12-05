@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-033",
+  "name": "LUMEN",
+  "habitat_title": "Lumen AZ-033 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-033/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "LUMEN Core",
+      "summary": "Lavender spatial & 2D context ranking engine"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-033 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 LAVENDER \u00b7 GitHub & MESH status"
+    }
+  }
+}

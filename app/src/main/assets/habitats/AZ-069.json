@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-069",
+  "name": "HYPERLOOP",
+  "habitat_title": "Hyperloop AZ-069 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-069/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "HYPERLOOP Core",
+      "summary": "High-throughput local async task queue dispatcher"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-069 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

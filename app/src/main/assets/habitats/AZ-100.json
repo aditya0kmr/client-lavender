@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-100",
+  "name": "REPO-SCOUT",
+  "habitat_title": "Repo-Scout AZ-100 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-100/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "REPO-SCOUT Core",
+      "summary": "GitHub open-source repository evaluator"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-100 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

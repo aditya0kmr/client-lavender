@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-027",
+  "name": "GUARDIAN",
+  "habitat_title": "Guardian AZ-027 Sanctum",
+  "accent_hex": "#71D4FF",
+  "endpoint": "/api/mesh/agent/AZ-027/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "GUARDIAN Core",
+      "summary": "Passive LAN device inventory and defensive monitor"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-027 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R2 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

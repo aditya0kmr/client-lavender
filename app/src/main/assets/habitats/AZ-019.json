@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-019",
+  "name": "DEFENDER",
+  "habitat_title": "Defender AZ-019 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-019/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "DEFENDER Core",
+      "summary": "Incident assessment and containment planner"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-019 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R3 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

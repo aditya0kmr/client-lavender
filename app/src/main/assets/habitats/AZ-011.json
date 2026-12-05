@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-011",
+  "name": "AURIS",
+  "habitat_title": "Auris AZ-011 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-011/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "AURIS Core",
+      "summary": "Local acoustic event classifier for push-to-talk frames"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-011 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}

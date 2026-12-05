@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-054",
+  "name": "RESILIENT ROUTER",
+  "habitat_title": "Resilient Router AZ-054 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-054/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "RESILIENT ROUTER Core",
+      "summary": "WebSocket-to-HTTP transport failover switcher"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-054 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 BOTH \u00b7 GitHub & MESH status"
+    }
+  }
+}

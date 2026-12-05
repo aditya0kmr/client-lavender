@@ -1,0 +1,21 @@
+{
+  "agent_id": "AZ-098",
+  "name": "LABYRINTH",
+  "habitat_title": "Labyrinth AZ-098 Sanctum",
+  "accent_hex": "#E2C275",
+  "endpoint": "/api/mesh/agent/AZ-098/panel",
+  "zones": {
+    "PRESENCE": {
+      "label": "LABYRINTH Core",
+      "summary": "Multi-hop dependency and deadlock resolver"
+    },
+    "WORK": {
+      "label": "Operations Desk",
+      "summary": "AZ-098 active missions & execution queue"
+    },
+    "INFORMATION": {
+      "label": "Telemetry",
+      "summary": "Tier R1 \u00b7 POCO \u00b7 GitHub & MESH status"
+    }
+  }
+}
