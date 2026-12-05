@@ -1449,14 +1449,21 @@ private fun AgentDirectoryPane(
 ) {
     var query by remember { mutableStateOf("") }
     var activeOnly by remember { mutableStateOf(false) }
-    val filtered = remember(agents, query, activeOnly) {
+    var filterTag by remember { mutableStateOf("ALL") }
+    val filtered = remember(agents, query, activeOnly, filterTag) {
         agents.filter { a ->
             val matchesQuery = query.isBlank() ||
                 a.agentId.contains(query, ignoreCase = true) ||
                 a.name.contains(query, ignoreCase = true) ||
                 a.role.contains(query, ignoreCase = true)
             val matchesLifecycle = !activeOnly || a.lifecycle == "AVAILABLE"
-            matchesQuery && matchesLifecycle
+            val matchesTag = when (filterTag) {
+                "HABITATS" -> a.agentId in HabitatRepository.PILOT_IDS
+                "POCO" -> a.surface.equals("poco", ignoreCase = true) || a.surface.equals("both", ignoreCase = true)
+                "LAVENDER" -> a.surface.equals("lavender", ignoreCase = true) || a.surface.equals("both", ignoreCase = true)
+                else -> true
+            }
+            matchesQuery && matchesLifecycle && matchesTag
         }
     }
 
@@ -1471,13 +1478,24 @@ private fun AgentDirectoryPane(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(
-                selected = activeOnly,
-                onClick = { activeOnly = !activeOnly },
-                label = { Text("Active Only", fontSize = 12.sp) },
-            )
-            Text("Showing ${filtered.size} agents", color = LavenderPalette.TextSecondary, fontSize = 12.sp)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            item {
+                FilterChip(
+                    selected = activeOnly,
+                    onClick = { activeOnly = !activeOnly },
+                    label = { Text("Active", fontSize = 11.sp) },
+                )
+            }
+            items(listOf("ALL" to "All", "HABITATS" to "Habitats (12)", "POCO" to "POCO", "LAVENDER" to "Lavender")) { (tag, label) ->
+                FilterChip(
+                    selected = filterTag == tag,
+                    onClick = { filterTag = tag },
+                    label = { Text(label, fontSize = 11.sp) },
+                )
+            }
+            item {
+                Text("${filtered.size} shown", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+            }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(filtered, key = { it.agentId }) { agent ->
@@ -1610,6 +1628,18 @@ private fun PairingPane(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Pair & Connect MESH", color = LavenderPalette.Stage, fontWeight = FontWeight.Bold)
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = LavenderPalette.Surface),
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("CONCIERGE-FLOW (AZ-111) Onboarding", color = LavenderPalette.AadyaChampagne, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("1. Run POCO server on port 8443 (USB ADB reverse or LAN).", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                Text("2. Enter 4-digit PIN above to receive Bearer token.", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                Text("3. Grant Mic & Notifications in Settings -> MIUI Permissions.", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+                Text("4. Tap 3D View in AADYA tab to summon Filament stage.", color = LavenderPalette.TextSecondary, fontSize = 11.sp)
+            }
         }
     }
 }

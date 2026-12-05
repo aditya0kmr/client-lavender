@@ -202,4 +202,15 @@ class SpatialSceneControllerTest {
         val clear = ptc.sampleAtmosphereMote(0, "CLEAR", 1.0f)
         assertEquals(0f, clear.scale)
     }
+
+    @Test
+    fun frameWatchdogTriggersOn100FrameDropRatioAbove15Percent() {
+        val wd = FrameWatchdog()
+        var triggered = false
+        for (i in 0 until 100) {
+            val ms = if (i % 5 == 0) 60f else 16f // 20% dropped (> 15%), non-consecutive
+            if (wd.recordFrame(ms, i * 33L)) triggered = true
+        }
+        assertTrue(triggered)
+    }
 }

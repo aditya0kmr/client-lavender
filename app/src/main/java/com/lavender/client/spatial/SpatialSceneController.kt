@@ -165,10 +165,26 @@ object AnimationClipResolver {
 class FrameWatchdog(
     private val maxFrameMs: Float = 50.0f,
     private val sustainedWindowMs: Long = 5_000L,
+    private val dropWindowFrames: Int = 100,
+    private val maxDropRatio: Float = 0.15f,
 ) {
     private var slowStreakStartMs: Long? = null
+    private var windowFrames: Int = 0
+    private var droppedFrames: Int = 0
 
     fun recordFrame(frameMs: Float, nowMs: Long): Boolean {
+        windowFrames++
+        if (frameMs > maxFrameMs) {
+            droppedFrames++
+        }
+        if (windowFrames >= dropWindowFrames) {
+            val ratio = droppedFrames.toFloat() / windowFrames.toFloat()
+            windowFrames = 0
+            droppedFrames = 0
+            if (ratio > maxDropRatio) {
+                return true
+            }
+        }
         if (frameMs > maxFrameMs) {
             val start = slowStreakStartMs
             if (start == null) {
@@ -184,6 +200,8 @@ class FrameWatchdog(
 
     fun reset() {
         slowStreakStartMs = null
+        windowFrames = 0
+        droppedFrames = 0
     }
 }
 
